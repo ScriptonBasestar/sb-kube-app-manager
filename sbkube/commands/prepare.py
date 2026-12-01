@@ -65,23 +65,27 @@ def preflight_check_helm_repos(
     helm_sources: dict,
     output: OutputManager,
     apps_to_prepare: list[str] | None = None,
+    *,
+    oci_registries: dict | None = None,
 ) -> tuple[bool, list[str]]:
     """배포 전 Helm 저장소 사전 검증.
 
-    모든 앱에서 필요한 helm repo가 정의되어 있고,
-    로컬에 등록되어 있는지 확인합니다.
+    필요한 일반 Helm 저장소가 정의·등록됐는지 확인합니다.
+    OCI 별칭의 실제 차트 접근은 OCI pull 단계에서 확인합니다.
 
     Args:
         config: SBKubeConfig 인스턴스
         helm_sources: sources의 helm_repos 딕셔너리
         output: OutputManager 인스턴스
         apps_to_prepare: 준비할 앱 목록 (None이면 모든 활성 앱)
+        oci_registries: 준비 단계가 일반 Helm 저장소보다 우선하는 OCI 레지스트리
 
     Returns:
         (success, issues): 검증 성공 여부와 발견된 문제 목록
     """
     issues: list[str] = []
     required_repos: dict[str, list[str]] = {}  # repo_name -> [app_names]
+    oci_sources = oci_registries or {}
 
     # 1. 필요한 helm repo 수집
     target_apps = apps_to_prepare or list(config.apps.keys())
@@ -99,6 +103,8 @@ def preflight_check_helm_repos(
 
         try:
             repo_name, _ = parse_helm_chart(app.chart)
+            if repo_name in oci_sources:
+                continue
             if repo_name not in required_repos:
                 required_repos[repo_name] = []
             required_repos[repo_name].append(app_name)
@@ -955,6 +961,7 @@ def cmd(
                 helm_sources=sources.helm_repos,
                 output=output,
                 apps_to_prepare=apps_to_prepare,
+                oci_registries=sources.oci_registries,
             )
             if not preflight_ok:
                 output.print_error("Helm 저장소 사전 검증 실패. 위 안내에 따라 저장소를 추가하세요.")

@@ -24,15 +24,32 @@ from sbkube.utils.output_manager import OutputManager
 def test_preflight_mixed_remote_git_and_local_charts(mock_run_command):
     config = SBKubeConfig(namespace="fixture", apps={
         "remote": HelmApp(type="helm", chart="example/remote"),
+        "oci": HelmApp(type="helm", chart="registry/remote"),
         "git": HelmApp(type="helm", chart="${repos.checkout}/charts/demo"),
         "local": HelmApp(type="helm", chart="./local/chart"),
     })
     mock_run_command.return_value = (0, '[{"name": "example"}]', "")
     success, issues = preflight_check_helm_repos(
         config, {"example": "https://fixture.invalid/charts"}, MagicMock(spec=OutputManager),
+        oci_registries={"registry": "oci://fixture.invalid/charts"},
     )
     assert success is True and issues == []
     mock_run_command.assert_called_once_with(["helm", "repo", "list", "-o", "json"])
+
+
+@patch("sbkube.commands.prepare.run_command")
+def test_preflight_does_not_register_an_oci_alias_as_a_helm_repo(mock_run_command):
+    config = SBKubeConfig(
+        namespace="fixture", apps={"oci": HelmApp(type="helm", chart="registry/remote")}
+    )
+
+    assert preflight_check_helm_repos(
+        config,
+        {"registry": "https://fixture.invalid/charts"},
+        MagicMock(spec=OutputManager),
+        oci_registries={"registry": "oci://fixture.invalid/charts"},
+    ) == (True, [])
+    mock_run_command.assert_not_called()
 
 
 class TestPrepareHttpAppBasic:

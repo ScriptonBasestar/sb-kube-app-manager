@@ -67,7 +67,13 @@ class CanIResult:
     detail: str = ""
 
 
-def run_can_i(kubeconfig: Path, context: str, args: tuple[str, ...]) -> CanIResult:
+def run_can_i(
+    kubeconfig: Path,
+    context: str,
+    args: tuple[str, ...],
+    *,
+    route_args: tuple[str, ...] = (),
+) -> CanIResult:
     """Ask the API server via ``kubectl auth can-i``; errors are never a ``no``."""
     command = [
         "kubectl",
@@ -75,6 +81,7 @@ def run_can_i(kubeconfig: Path, context: str, args: tuple[str, ...]) -> CanIResu
         str(kubeconfig),
         "--context",
         context,
+        *route_args,
         "auth",
         "can-i",
         *args,

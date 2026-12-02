@@ -10,7 +10,7 @@ a phase/app-level ``access`` block validates but is never read.
 """
 
 import re
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import ConfigDict, Field, field_validator, model_validator
 
@@ -245,6 +245,11 @@ class AccessSettings(ConfigBaseModel):
 
     """
 
+    issue_via: Literal["direct", "tunnel"] = Field(
+        default="direct",
+        description="API route for the post-issuance deployer permission check",
+    )
+
     auto_profile: Annotated[
         bool,
         Field(
@@ -300,5 +305,7 @@ class AccessSettings(ConfigBaseModel):
             f"{self.readonly.service_account}-view",
             f"{self.readonly.service_account}-cluster",
         }:
-            raise ValueError("deployer service_account collides with a generated readonly ClusterRoleBinding")
+            raise ValueError(
+                "deployer service_account collides with a generated readonly ClusterRoleBinding"
+            )
         return self

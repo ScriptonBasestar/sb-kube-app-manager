@@ -305,6 +305,8 @@ sbkube access audit --strict
 ```bash
 sbkube access issue
 sbkube access issue --ttl 30m -f sbkube.yaml
+# 등록된 SSH 터널을 통한 발급 후 권한 확인 (기존 리스너 사용)
+sbkube access issue --via tunnel -f sbkube.yaml
 ```
 
 - 관리자 kubeconfig·context는 전역 `--kubeconfig`/`--context`, 없으면 `settings.kubeconfig`/

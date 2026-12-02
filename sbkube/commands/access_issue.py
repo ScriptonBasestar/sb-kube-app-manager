@@ -12,6 +12,7 @@ from sbkube.commands.access import (
     _require_access,
     console,
 )
+from sbkube.commands.access_client import api_route
 from sbkube.models.access_model import MIN_TOKEN_TTL_SECONDS, parse_go_duration_seconds
 from sbkube.utils.access_admin import NodeAdmin, cluster_ca
 from sbkube.utils.access_checks import run_can_i
@@ -55,6 +56,11 @@ def _validated_ttl(ttl: str) -> tuple[str, float]:
 
 @click.command(name="issue")
 @click.option(
+    "--via",
+    type=click.Choice(["direct", "tunnel"]),
+    help="권한 확인 경로 (기본: settings.access.issue_via).",
+)
+@click.option(
     "--ttl",
     default=None,
     help="토큰 수명 (Go 형식, 최소 10m). 기본값은 settings.access.deployer.token_ttl.",
@@ -69,7 +75,9 @@ def _validated_ttl(ttl: str) -> tuple[str, float]:
     help="sbkube.yaml 경로.",
 )
 @click.pass_context
-def issue(ctx: click.Context, ttl: str | None, config_file: Path) -> None:
+def issue(
+    ctx: click.Context, ttl: str | None, config_file: Path, via: str | None
+) -> None:
     """배포용 ServiceAccount 토큰을 발급해 tokenFile과 deployer kubeconfig를 씁니다.
 
     사람이 터미널에서 실행합니다. 토큰은 출력하지 않고 mode 600 파일에만 둡니다.
@@ -149,6 +157,14 @@ def issue(ctx: click.Context, ttl: str | None, config_file: Path) -> None:
     except TokenIssueError as e:
         raise click.ClickException(f"token not issued: {e}") from e
 
+    route_args: list[str] = []
+    route = via or access.issue_via
+    if route == "tunnel":
+        cluster_name = kubeconfig["clusters"][0]["name"]
+        route_args, _ = api_route(
+            source, context, cluster_name.removesuffix("-tunnel"), route
+        )
+
     try:
         if node is not None:
             assert expected_ca is not None
@@ -182,8 +198,15 @@ def issue(ctx: click.Context, ttl: str | None, config_file: Path) -> None:
         f"({expires:%Y-%m-%d %H:%M:%S} UTC); renew with `sbkube access issue`."
     )
 
-    result = run_can_i(deployer_path, context, ("create", "deployments.apps", "-A"))
-    console.print(f"can-i create deployments.apps -A: {escape(result.answer)}")
+    result = run_can_i(
+        deployer_path,
+        context,
+        ("create", "deployments.apps", "-A"),
+        route_args=tuple(route_args),
+    )
+    console.print(
+        f"can-i create deployments.apps -A: {escape(result.answer)} (route: {route})"
+    )
     if result.answer != "yes":
         detail = f" ({escape(result.detail)})" if result.detail else ""
         console.print(

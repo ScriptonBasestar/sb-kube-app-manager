@@ -22,6 +22,21 @@ def _selection(ctx: click.Context, cluster: str, via: str) -> tuple[list[str], s
     if not filename or not context:
         raise click.ClickException("Pass global --kubeconfig and --context explicitly.")
     config_path = Path(filename).expanduser()
+    overrides, server = api_route(config_path, context, cluster, via)
+    return [
+        "kubectl",
+        "--kubeconfig",
+        str(config_path),
+        "--context",
+        context,
+        *overrides,
+    ], server
+
+
+def api_route(
+    config_path: Path, context: str, cluster: str, via: str
+) -> tuple[list[str], str]:
+    """Resolve transport overrides while preserving the cluster TLS identity."""
     try:
         config = read_kubeconfig(config_path)
         cluster_name, cluster_data = context_cluster(config, context, config_path)
@@ -58,7 +73,7 @@ def _selection(ctx: click.Context, cluster: str, via: str) -> tuple[list[str], s
         raise click.ClickException(
             "The selected context targets a tunnel; select the direct context or --via tunnel."
         )
-    args = ["kubectl", "--kubeconfig", str(config_path), "--context", context]
+    args: list[str] = []
     if via == "tunnel":
         port = _route(cluster)["local_port"]
         tls_name = cluster_data.get("tls-server-name") or parsed.hostname

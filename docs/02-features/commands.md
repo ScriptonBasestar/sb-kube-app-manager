@@ -539,3 +539,18 @@ sbkube apply [TARGET] --phase p1-infra
 **Document Version**: 3.0
 **Last Updated**: 2026-02-25
 **SBKube Version**: 0.11.0
+
+## 읽기 전용 클러스터 접속
+
+`access doctor`와 `access resources`에는 전역 `--kubeconfig`, `--context`와
+대상 `--cluster`를 명시합니다. `--via tunnel`은 등록된 로컬 터널 포트를 사용하며
+기존 사용자·CA와 원래 서버의 TLS 이름을 유지합니다. 현재 컨텍스트를 변경하지 않습니다. doctor의 준비 상태는 익명으로 허용될 수 있으므로
+인증된 사용자나 권한을 증명하지 않습니다.
+터널이 닫혀 있으면 먼저 `sbkube access tunnel up <cluster>`를 실행합니다.
+
+```bash
+sbkube --kubeconfig ~/.kube/polypia-cluster-agent --context polypia-cluster \
+  access doctor --cluster polypia-cluster --via tunnel
+sbkube --kubeconfig ~/.kube/polypia-cluster-agent --context polypia-cluster \
+  access resources --cluster polypia-cluster --via tunnel --namespace pipechain-local
+```

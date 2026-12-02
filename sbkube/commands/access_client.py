@@ -1,0 +1,159 @@
+"""Read-only cluster access using a caller-selected kubeconfig and context."""
+
+import socket
+import subprocess
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import click
+
+from sbkube.commands.access_tunnel import _route
+from sbkube.utils.access_kubeconfig import (
+    KubeconfigError,
+    context_cluster,
+    read_kubeconfig,
+)
+
+
+def _selection(ctx: click.Context, cluster: str, via: str) -> tuple[list[str], str]:
+    options = ctx.find_root().obj or {}
+    filename = options.get("kubeconfig")
+    context = options.get("context")
+    if not filename or not context:
+        raise click.ClickException("Pass global --kubeconfig and --context explicitly.")
+    config_path = Path(filename).expanduser()
+    try:
+        config = read_kubeconfig(config_path)
+        cluster_name, cluster_data = context_cluster(config, context, config_path)
+    except KubeconfigError as exc:
+        raise click.ClickException(str(exc)) from exc
+    if cluster_name not in {cluster, f"{cluster}-tunnel"}:
+        raise click.ClickException(
+            f"Context {context!r} refers to cluster {cluster_name!r}, not {cluster!r}."
+        )
+    if cluster_data.get("insecure-skip-tls-verify"):
+        raise click.ClickException("The selected kubeconfig disables TLS verification.")
+    server = str(cluster_data["server"])
+    try:
+        parsed = urlsplit(server)
+        valid_server = (
+            parsed.scheme == "https"
+            and bool(parsed.hostname)
+            and parsed.username is None
+            and parsed.password is None
+            and not parsed.query
+            and not parsed.fragment
+        )
+        # Accessing port validates malformed or out-of-range ports.
+        _ = parsed.port
+    except ValueError as exc:
+        raise click.ClickException(
+            "The selected cluster server is not a valid HTTPS URL."
+        ) from exc
+    if not valid_server:
+        raise click.ClickException(
+            "The selected cluster server must be an HTTPS URL without query or fragment."
+        )
+    if via == "direct" and cluster_name == f"{cluster}-tunnel":
+        raise click.ClickException(
+            "The selected context targets a tunnel; select the direct context or --via tunnel."
+        )
+    args = ["kubectl", "--kubeconfig", str(config_path), "--context", context]
+    if via == "tunnel":
+        port = _route(cluster)["local_port"]
+        tls_name = cluster_data.get("tls-server-name") or parsed.hostname
+        if cluster_name.endswith("-tunnel") and not cluster_data.get("tls-server-name"):
+            try:
+                _, direct = context_cluster(config, cluster, config_path)
+            except KubeconfigError as exc:
+                raise click.ClickException(
+                    "Tunnel context has no TLS server name and no direct context to derive it."
+                ) from exc
+            direct_server = urlsplit(str(direct["server"]))
+            if direct_server.scheme != "https" or not direct_server.hostname:
+                raise click.ClickException(
+                    "The direct cluster server must be an HTTPS URL."
+                )
+            tls_name = direct.get("tls-server-name") or direct_server.hostname
+        if not isinstance(tls_name, str) or not tls_name:
+            raise click.ClickException("Cannot determine the original TLS server name.")
+        server = f"https://127.0.0.1:{port}{parsed.path}"
+        args.extend(["--server", server, "--tls-server-name", tls_name])
+    return args, server
+
+
+def _run(args: list[str]) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(  # noqa: S603
+            args, capture_output=True, text=True, timeout=15, check=False
+        )
+    except FileNotFoundError as exc:
+        raise click.ClickException("kubectl is not installed or not on PATH.") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise click.ClickException("Kubernetes API request timed out.") from exc
+
+
+def _failure(result: subprocess.CompletedProcess[str]) -> click.ClickException:
+    message = result.stderr.strip() or f"kubectl exited {result.returncode}"
+    return click.ClickException(message)
+
+
+@click.command(name="doctor")
+@click.option("--cluster", required=True, help="Registered cluster name.")
+@click.option(
+    "--via",
+    type=click.Choice(["direct", "tunnel"]),
+    default="direct",
+    show_default=True,
+)
+@click.pass_context
+def doctor(ctx: click.Context, cluster: str, via: str) -> None:
+    """Check the selected API route and credential without changing kubeconfig."""
+    args, server = _selection(ctx, cluster, via)
+    click.echo(
+        f"Cluster: {cluster}; context: {ctx.find_root().obj['context']}; route: {via}"
+    )
+    click.echo(f"API: {server}")
+    if via == "tunnel":
+        port = urlsplit(server).port
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=2):
+                pass
+        except OSError as exc:
+            raise click.ClickException(
+                f"Tunnel listener is unavailable at {server}; run sbkube access tunnel up {cluster}."
+            ) from exc
+    result = _run([*args, "--request-timeout=8s", "get", "--raw=/readyz"])
+    if result.returncode:
+        raise _failure(result)
+    click.echo(
+        f"API readiness: {result.stdout.strip()} (readiness may permit anonymous access)"
+    )
+
+
+@click.command(name="resources")
+@click.option("--cluster", required=True, help="Registered cluster name.")
+@click.option("--namespace", required=True, help="Namespace to inspect.")
+@click.option(
+    "--via",
+    type=click.Choice(["direct", "tunnel"]),
+    default="direct",
+    show_default=True,
+)
+@click.pass_context
+def resources(ctx: click.Context, cluster: str, namespace: str, via: str) -> None:
+    """List deployments, pods, services and PVCs with the selected credential."""
+    args, _ = _selection(ctx, cluster, via)
+    result = _run(
+        [
+            *args,
+            "--request-timeout=8s",
+            "-n",
+            namespace,
+            "get",
+            "deployment,pod,service,pvc",
+        ]
+    )
+    if result.returncode:
+        raise _failure(result)
+    click.echo(result.stdout, nl=False)

@@ -1,6 +1,6 @@
 # Installation targets
 
-.PHONY: install install-global install-system install-dev install-test install-all bump-version
+.PHONY: install install-global install-cli install-system install-dev install-test install-all bump-version
 
 ## bump-version: Bump patch version if there are changes or new commit
 bump-version:
@@ -24,6 +24,11 @@ bump-version:
 
 install: bump-version
 	uv pip install -e .
+
+# Install the current source as an isolated CLI without modifying its version.
+install-cli:
+	@test -n "$(BIN_DIR)" || { echo "Pass BIN_DIR for the sbkube executable" >&2; exit 2; }
+	UV_TOOL_BIN_DIR="$(BIN_DIR)" uv tool install --reinstall-package sbkube .
 
 install-global: bump-version
 	uv cache clean sbkube --force 2>/dev/null || true

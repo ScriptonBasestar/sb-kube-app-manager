@@ -14,6 +14,8 @@ from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
+from sbkube.commands.access_client import doctor, resources
+from sbkube.commands.access_tunnel import tunnel
 from sbkube.exceptions import SbkubeError
 from sbkube.models.access_model import AccessSettings
 from sbkube.models.unified_config_model import UnifiedConfig, UnifiedSettings
@@ -307,3 +309,9 @@ def audit(ctx: click.Context, config_file: Path, strict: bool) -> None:
 
     if strict and findings:
         ctx.exit(1)
+
+
+# API tunnel lifecycle commands share the access namespace.
+cmd.add_command(tunnel)
+cmd.add_command(doctor)
+cmd.add_command(resources)

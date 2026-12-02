@@ -1,5 +1,6 @@
 """Read-only cluster access using a caller-selected kubeconfig and context."""
 
+import json
 import socket
 import subprocess
 from pathlib import Path
@@ -111,6 +112,20 @@ def _run(args: list[str]) -> subprocess.CompletedProcess[str]:
 def _failure(result: subprocess.CompletedProcess[str]) -> click.ClickException:
     message = result.stderr.strip() or f"kubectl exited {result.returncode}"
     return click.ClickException(message)
+
+
+@click.command(name="route")
+@click.option("--cluster", required=True, help="Registered cluster name.")
+@click.option(
+    "--via",
+    type=click.Choice(["direct", "tunnel"]),
+    required=True,
+)
+@click.pass_context
+def route(ctx: click.Context, cluster: str, via: str) -> None:
+    """Print kubectl transport overrides as a JSON array."""
+    args, _ = _selection(ctx, cluster, via)
+    click.echo(json.dumps(args[5:]))
 
 
 @click.command(name="doctor")

@@ -4,10 +4,7 @@
 
 # CI simulation
 ci:
-	@echo "Running CI checks..."
-	make lint-check
-	make test-coverage
-	@echo "CI checks passed!"
+	dva ci full
 
 ci-fix:
 	@echo "Running CI with auto-fix..."

@@ -1,0 +1,13 @@
+version: "0.1.0"
+
+ci:
+  profiles:
+    full:
+      description: SBKube 린트와 테스트 커버리지 검사
+      timeout: 10m
+      steps:
+        - name: lint
+          run: make lint-check
+        - name: coverage
+          run: pytest -v --cov=sbkube --cov-report=html --cov-report=term-missing
+          depends_on: [lint]

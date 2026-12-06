@@ -255,11 +255,29 @@ def test_every_cluster_mutating_command_is_gated() -> None:
 
 def test_access_mutating_children_are_independently_gated() -> None:
     access_group = main.commands["access"]
-    assert set(access_group.commands) == {"audit", "verify", "issue", "init", "revoke"}
+    assert set(access_group.commands) == {
+        "audit",
+        "doctor",
+        "init",
+        "issue",
+        "resources",
+        "revoke",
+        "route",
+        "tunnel",
+        "verify",
+    }
     for name, command in access_group.commands.items():
         mutating = f"access-{name}" in ACCESS_MUTATING_OPERATIONS
         assert is_gated(command) == mutating
         assert ("skip_deploy_gate" in {p.name for p in command.params}) == mutating
+
+
+def test_workers_children_are_read_only() -> None:
+    workers_group = main.commands["workers"]
+    assert set(workers_group.commands) == {"verify"}
+    verify = workers_group.commands["verify"]
+    assert not is_gated(verify)
+    assert "skip_deploy_gate" not in {p.name for p in verify.params}
 
 
 @pytest.mark.parametrize("operation", ["access-init", "access-revoke"])

@@ -116,6 +116,7 @@ READ_ONLY_COMMANDS: frozenset[str] = frozenset(
         "doctor",
         "gate",
         "access",
+        "workers",
     }
 )
 

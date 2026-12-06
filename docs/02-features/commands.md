@@ -22,6 +22,27 @@ last_updated: 2026-02-25
 
 ---
 
+## Workers 배포 영수증 대조
+
+`sbkube workers verify`는 GitLab의 같은 배포 잡에서 받은 Singlepageweb
+`ci-deployment.json`과 `ci-verification.json`을 로컬에서 대조합니다.
+
+```bash
+sbkube --format json workers verify \
+  --deployment tmp/ci-deployment.json --verification tmp/ci-verification.json \
+  --repository simpleweb-qrcove --sha "$CI_COMMIT_SHA" --job-id "$CI_JOB_ID" \
+  --domain qrcove.cc --worker simpleweb-qrcove
+```
+
+호출자는 두 파일을 동일한 GitLab 잡의 artifact에서 가져옵니다. 명령은 지정한 SHA와 제품,
+배포 영수증의 잡 ID, Worker 버전, HTTP 및 브라우저 결과를 대조합니다. 브라우저 영수증의
+잡 ID가 기록돼 있으면 함께 대조합니다. 이 명령은 파일에 기록된 결과를 판정하며
+클라우드의 현재 상태 조회나 운영 배포 권한 확인은 수행하지 않습니다.
+
+종료 코드 0은 `verified` 또는 마지막 운영 SHA가 일치하는 `skipped_docs_only`입니다.
+누락·불일치, 실패, 업로드 결과 불명은 종료 코드 1입니다. 이전 형식에 잡 ID가 없으면
+`job_unrecorded`로 표시하고 종료 코드 1을 반환합니다.
+
 ## Common Options
 
 모든 명령어에 사용 가능한 옵션:

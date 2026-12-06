@@ -26,6 +26,7 @@ from sbkube.commands import (
     upgrade,
     validate,
     version,
+    workers,
 )
 from sbkube.exceptions import (
     CliToolExecutionError,
@@ -59,6 +60,7 @@ class SbkubeGroup(click.Group):
             "gate",
             "access",
             "version",
+            "workers",
         ],
     }
 
@@ -307,6 +309,7 @@ main.add_command(version.cmd)
 main.add_command(doctor.cmd)
 main.add_command(migrate.cmd)
 main.add_command(gate.cmd)
+main.add_command(workers.cmd)
 access.cmd.add_command(access_issue.issue)
 for access_command in (access_manage.init_cmd, access_manage.revoke_cmd):
     install_gate(access_command, operation_name=f"access-{access_command.name}")

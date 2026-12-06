@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [ main, master, develop ]
+    branches: [ main, master, develop, 'dev/**' ]
   pull_request:
     branches: [ main, master, develop ]
 
@@ -14,7 +14,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
         python-version: ["3.14"]
-        test-category: ["unit", "e2e"]
+        # CE delivery branches verify the candidate before integration.
+        test-category: ${{ fromJSON(startsWith(github.ref, 'refs/heads/dev/') && '["unit"]' || '["unit", "e2e"]') }}
 
     steps:
     - uses: actions/checkout@v4

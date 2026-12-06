@@ -39,9 +39,10 @@ sbkube --format json workers verify \
 잡 ID가 기록돼 있으면 함께 대조합니다. 이 명령은 파일에 기록된 결과를 판정하며
 클라우드의 현재 상태 조회나 운영 배포 권한 확인은 수행하지 않습니다.
 
-종료 코드 0은 `verified` 또는 마지막 운영 SHA가 일치하는 `skipped_docs_only`입니다.
-누락·불일치, 실패, 업로드 결과 불명은 종료 코드 1입니다. 이전 형식에 잡 ID가 없으면
-`job_unrecorded`로 표시하고 종료 코드 1을 반환합니다.
+종료 코드 0은 `verified`입니다. 누락·불일치, 실패, 업로드 결과 불명은 종료 코드 1입니다.
+기존 문서 전용 생략 영수증에는 Worker와 도메인이 기록되지 않습니다. 마지막 운영 SHA를
+대조해 표시하고 결과를 `skip_target_unrecorded`로 반환합니다. 이전 형식에 잡 ID가 없으면
+`job_unrecorded`로 표시합니다. 두 결과의 종료 코드는 1입니다.
 
 ## Common Options
 

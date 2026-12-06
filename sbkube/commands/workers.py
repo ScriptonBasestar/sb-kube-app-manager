@@ -47,7 +47,9 @@ def _load(path: Path, label: str) -> dict[str, Any]:
         if len(payload) > MAX_RECEIPT_BYTES:
             raise ReceiptError(f"{label} receipt exceeds the size limit")
         data = json.loads(payload, object_pairs_hook=_unique_keys)
-    except (OSError, UnicodeError, json.JSONDecodeError, RecursionError):
+    except ReceiptError:
+        raise
+    except (OSError, ValueError, RecursionError):
         raise ReceiptError(f"{label} receipt is unreadable or invalid JSON") from None
     if not isinstance(data, dict):
         raise ReceiptError(f"{label} receipt must be a JSON object")
@@ -58,6 +60,63 @@ def _match(data: dict[str, Any], expected: dict[str, str], label: str) -> None:
     for field, value in expected.items():
         if data.get(field) != value:
             raise ReceiptError(f"{label} receipt {field} does not match")
+
+
+def _check_observations(http: object, browser: object, origin: str) -> None:
+    if (
+        not isinstance(http, dict)
+        or http.get("origin") != origin
+        or type(http.get("paths")) is not int
+        or http["paths"] < 5
+    ):
+        raise ReceiptError("deployment receipt lacks matching HTTP verification")
+    if not isinstance(browser, dict) or browser.get("engine") != "chromium":
+        raise ReceiptError("verification receipt lacks Chromium browser verification")
+    pages = browser.get("pages")
+    if not isinstance(pages, list):
+        raise ReceiptError("verification receipt lacks browser page results")
+    found_root = found_missing = False
+    for page in pages:
+        if not isinstance(page, dict):
+            raise ReceiptError("verification receipt contains an invalid browser page")
+        path = page.get("path")
+        settled = page.get("settledPath")
+        if (
+            not isinstance(path, str)
+            or not path.startswith("/")
+            or path.startswith("//")
+            or not isinstance(settled, str)
+            or not settled.startswith("/")
+            or settled.startswith("//")
+            or type(page.get("noindex")) is not bool
+            or type(page.get("status")) is not int
+        ):
+            raise ReceiptError("verification receipt contains an invalid browser page")
+        missing = path.startswith("/ci-browser-not-found-")
+        canonical = page.get("canonical")
+        if missing:
+            if (
+                page["status"] != 404
+                or canonical is not None
+                or not page["noindex"]
+                or settled != path
+            ):
+                raise ReceiptError(
+                    "verification receipt contains an invalid browser 404 result"
+                )
+            found_missing = True
+        elif (
+            page["status"] == 200
+            and isinstance(canonical, str)
+            and canonical.startswith(origin + "/")
+        ):
+            found_root |= path == "/"
+        else:
+            raise ReceiptError(
+                "verification receipt contains a mismatched browser page"
+            )
+    if not (found_root and found_missing):
+        raise ReceiptError("verification receipt lacks browser home or 404 evidence")
 
 
 def _receipt_result(
@@ -122,7 +181,7 @@ def _receipt_result(
             "verification",
         )
         result["lastVerifiedSha"] = last_sha
-        outcome = "skipped_docs_only"
+        outcome = "skip_target_unrecorded"
     else:
         version_id = deployment.get("versionId")
         if not isinstance(version_id, str):
@@ -140,13 +199,11 @@ def _receipt_result(
             {**target, "status": "verified", "versionId": version_id},
             "verification",
         )
-        if not isinstance(deployment.get("http"), dict) or not deployment["http"]:
-            raise ReceiptError("deployment receipt lacks HTTP verification")
-        if (
-            not isinstance(verification.get("browser"), dict)
-            or not verification["browser"]
-        ):
-            raise ReceiptError("verification receipt lacks browser verification")
+        _check_observations(
+            deployment.get("http"),
+            verification.get("browser"),
+            f"https://{expected['domain']}",
+        )
         result["workerVersionId"] = version_id
         outcome = "verified"
     result["status"] = outcome if job_id is not None else "job_unrecorded"
@@ -207,5 +264,5 @@ def verify(
         for key, value in result.items():
             if value is not None:
                 click.echo(f"{key}: {value}")
-    if result["status"] not in {"verified", "skipped_docs_only"}:
+    if result["status"] != "verified":
         ctx.exit(1)

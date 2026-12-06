@@ -13,6 +13,7 @@ OLD_SHA = "b" * 40
 VERSION_ID = "77c831ec-0dfe-4a06-a1bd-eb9d216736e6"
 IDENTITY = {"repositoryId": "simpleweb-qrcove", "productVersion": "0.19.2"}
 TARGET = {"domain": "qrcove.cc", "workerName": "qrcove"}
+ORIGIN = "https://qrcove.cc"
 
 
 def invoke(
@@ -53,8 +54,36 @@ def invoke(
 def receipts() -> tuple[dict, dict]:
     common = {**IDENTITY, **TARGET, "sha": SHA, "versionId": VERSION_ID}
     return (
-        {**common, "status": "http_verified", "ciJobId": "41", "http": {"paths": 3}},
-        {**common, "status": "verified", "expectedSha": SHA, "browser": {"pages": 3}},
+        {
+            **common,
+            "status": "http_verified",
+            "ciJobId": "41",
+            "http": {"paths": 5, "origin": ORIGIN},
+        },
+        {
+            **common,
+            "status": "verified",
+            "expectedSha": SHA,
+            "browser": {
+                "engine": "chromium",
+                "pages": [
+                    {
+                        "path": "/",
+                        "settledPath": "/",
+                        "status": 200,
+                        "canonical": ORIGIN + "/",
+                        "noindex": False,
+                    },
+                    {
+                        "path": "/ci-browser-not-found-fixture/",
+                        "settledPath": "/ci-browser-not-found-fixture/",
+                        "status": 404,
+                        "canonical": None,
+                        "noindex": True,
+                    },
+                ],
+            },
+        },
     )
 
 
@@ -118,7 +147,26 @@ def test_requires_job_id_and_browser_evidence(
     assert "browser verification" in evidence["error"]
 
 
-def test_docs_only_keeps_prior_production_sha(tmp_path: Path) -> None:
+def test_rejects_foreign_http_and_empty_browser_results(
+    tmp_path: Path, receipts: tuple[dict, dict]
+) -> None:
+    deployment, verification = receipts
+    result, evidence = invoke(
+        tmp_path,
+        {**deployment, "http": {"paths": 5, "origin": "https://example.invalid"}},
+        verification,
+    )
+    assert result.exit_code == 1
+    assert "HTTP verification" in evidence["error"]
+    verification["browser"]["pages"] = []
+    result, evidence = invoke(tmp_path, deployment, verification)
+    assert result.exit_code == 1
+    assert "browser home or 404" in evidence["error"]
+
+
+def test_docs_only_preserves_prior_sha_without_claiming_target_match(
+    tmp_path: Path,
+) -> None:
     common = {
         **IDENTITY,
         "status": "skipped_docs_only",
@@ -128,7 +176,8 @@ def test_docs_only_keeps_prior_production_sha(tmp_path: Path) -> None:
     result, evidence = invoke(
         tmp_path, {**common, "ciJobId": "41"}, {**common, "expectedSha": SHA}
     )
-    assert result.exit_code == 0
-    assert evidence["status"] == "skipped_docs_only"
+    assert result.exit_code == 1
+    assert evidence["deploymentStatus"] == "skipped_docs_only"
+    assert evidence["status"] == "skip_target_unrecorded"
     assert evidence["lastVerifiedSha"] == OLD_SHA
     assert "workerVersionId" not in evidence

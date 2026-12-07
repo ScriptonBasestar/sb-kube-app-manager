@@ -106,6 +106,7 @@ SBKube는 단순한 Kubernetes 배포 도구를 넘어, DevOps 팀이 모든 배
 **Use Case**: p1-kube, p2-kube, p3-kube처럼 단계별로 나뉜 프로젝트 구조 지원
 
 **설계 문서**:
+
 - Unified multi-phase 설계는 `sbkube.yaml` 기반 문서로 통합됨
 
 ### v0.9.1 (2025-12-01 - 릴리즈 완료) ✅

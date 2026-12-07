@@ -3,6 +3,7 @@ ______________________________________________________________________
 ## type: Historical Reference audience: Developer topics: [changelog, version-history, releases] llm_priority: low exclude_from_context: true last_updated: 2025-01-04
 
 <!-- size-limit: exempt, ceiling: 1000 lines — append-only release history already above the 500-line error limit; splitting it means cutting released sections, the ceiling freezes standing -->
+
 # Changelog - SBKube
 
 > **참고**: 이 문서의 과거 버전 예제에는 grafana 차트 참조가 포함되어 있습니다. 현재 버전(v0.6.0+)에서는 Grafana, Prometheus 등 오픈소스 차트를 사용합니다.
@@ -13,127 +14,93 @@ ______________________________________________________________________
 
 **에이전트 접근 경계 `sbkube access`** (1단계, `sbkube/commands/access.py`, `sbkube/models/access_model.py`)
 
-- ✅ **NEW**: `settings.access` 스키마(`auto_profile`, `namespace`, `token_dir`, `readonly`,
-  `deployer`, `token_ttl`은 Go 형식 기간). 없으면 동작은 이전과 같다. `auto_profile`은 스키마만 있다.
-- ✅ **NEW** `sbkube access verify`: 읽기 전용 kubeconfig를 `kubectl auth can-i`로 확인한다(secret·쓰기
-  거부, 읽기·`extra_rules` 허용). API server가 관리자 kubeconfig와 다르면 클러스터 호출 없이 실패하고,
-  연결 실패·토큰 만료는 `no`가 아니라 오류로 보고한다. 클러스터를 바꾸지 않는다.
-  `-A`는 ClusterRoleBinding만 평가하므로 거부 항목(`get`·`list`·`watch secrets`, `create deployments`,
-  `delete pods`)을 모든 네임스페이스에 `-n`으로도 묻고(목록 조회 실패는 오류), 토큰 발급
-  (`create serviceaccounts/token`)도 거부를 확인한다. 한계: 실행 시점에 있는 네임스페이스만 본다.
-  `token_ttl`은 최소 10m·단위 중복 거부, `extra_rules` 항목은 `resources`/`nonResourceURLs` 중 하나만 허용.
-- ✅ **NEW** `sbkube access audit`: `KUBECONFIG`·`settings.kubeconfig`·읽기 전용 kubeconfig에서 client-cert
-  (관리자 수준) 사용자를 찾아 보고한다. 클러스터 호출 없음, 값은 출력하지 않음, `--strict`면 발견 시 종료 코드 1.
-- ✅ **NEW** `sbkube access issue [--ttl DURATION]` (2단계): 사람만(TTY) 실행해 관리자 자격증명으로
-  deployer ServiceAccount 토큰을 발급하고 `<token_dir>/deploy.token`(0600)과, 그 토큰 파일만 쓰는
-  deployer kubeconfig(0600)를 원자적으로 쓴다. 관리자 사용자 자격증명은 복사하지 않고, 토큰은 출력·로그·
-  argv·예외에 나오지 않는다. 생성물 형태의 기존 파일만 덮어쓰고(사용자 `<context>-agent-deploy` 하나, 이번 토큰 파일 경로), 관리자·읽기 전용 kubeconfig가
-  참조하는 자격증명 파일과 겹치면 거부하며, 기존 토큰 디렉토리는 chmod하지 않고 느슨하면 거부한다. 마지막에
-  `auth can-i create deployments.apps -A`로 확인한다. `namespace`와 ServiceAccount 이름은 DNS-1123으로 검증한다.
-- ✅ **NEW** `access init [--print]`: polypia와 같은 기본 이름의 RBAC 내장 템플릿을 적용하고 readonly
-  tokenFile·readonly/deployer kubeconfig를 생성한다. `--print`는 접속·쓰기 없는 매니페스트 출력이다.
-  Secret 소유자·파일 경로 충돌·덮어쓰기를 사전 검사하며, readonly 추가 규칙은 읽기 전용으로 제한한다.
-- ✅ **NEW** `access revoke --profile readonly|deployer|all`: readonly 토큰 Secret 삭제 또는 deployer SA
-  UID 재생성으로 자격증명을 회수한다. 로컬 파일과 기존 SA 메타데이터를 보존하고 부분 실패를 명시한다.
-  실제 `init`·`revoke`는 TTY와 독립된 `access-init`·`access-revoke` 배포 게이트를 거친다.
-- ✅ **NEW** `access.auto_profile`(기본 true): `apply`·`deploy`·`delete`·`upgrade`·`rollback`은 deployer,
-  `status`는 readonly를 선택한다. 루트/하위 대상 충돌·누락·잘못된 주체·만료는 관리자 fallback 없이 거부한다.
-  prune과 병렬 작업에도 선택을 유지하고, 로컬 `history`·`rollback --list`에는 토큰을 요구하지 않는다.
-- ✅ **NEW** 자동 선택 배포 기록에 context·API URL·서버 CA 지문을 보존한다. rollback은 이를 대조해
-  이전 관리자 파일이 없어도 같은 대상을 확인한다. 지문 없는 기존 기록의 검증 조건은 유지한다.
-- ✅ **NEW** `access.admin.ssh_host`·`expected_hostname`: `access issue`가 노드의 `sudo -n k3s kubectl`로
-  토큰을 발급한다. 로컬 관리자 파일 없이 agent kubeconfig의 server·CA를 사용하고, SSH hostname과 공개
-  서버 CA가 일치해야 발급한다. SSH 호스트 키 검증을 유지하며 원격 실패 출력은 숨긴다.
-- ✅ **FIX** `access issue`의 충돌 보호에 관리자·readonly의 서버 CA 파일을 포함한다.
-  kubeconfig 내부 파일 참조의 `~`는 client-go처럼 홈으로 확장하지 않는다.
-- ✅ **FIX** `access init`·`access issue`가 만드는 kubeconfig의 사용자 이름을 context 이름별로 유일하게
-  바꾼다(서로 다른 클러스터가 같은 context 이름을 쓰면 여전히 겹친다): readonly는 `<context>-agent-readonly`, deployer는 `<context>-agent-deploy`(예:
-  `polypia-cluster-agent-readonly`). 고정 이름 `readonly`·`deploy`는 `KUBECONFIG`로 여러 파일을
-  병합하면 클러스터 간에 충돌하고, kubectl은 먼저 읽힌 같은 이름 항목을 쓰므로 다른 클러스터의 자격증명이
-  쓰일 수 있었다. 이전 이름의 기존
-  생성물은 생성물 형태(사용자 하나, `tokenFile`만, 이번 토큰 파일 경로)이면 그대로 인식해 다음
-  `init`·`issue`가 새 이름으로 다시 쓴다. 사용자 이름이 다르거나 다른 자격증명 키가 있는 파일은 계속 거부한다.
-  이전 이름을 직접 참조하는 외부 스크립트가 있으면 새 이름으로 갱신해야 한다.
+- ✅ **NEW**: `settings.access` 스키마(`auto_profile`, `namespace`, `token_dir`, `readonly`, `deployer`, `token_ttl`은 Go 형식
+  기간). 없으면 동작은 이전과 같다. `auto_profile`은 스키마만 있다.
+- ✅ **NEW** `sbkube access verify`: 읽기 전용 kubeconfig를 `kubectl auth can-i`로 확인한다(secret·쓰기 거부, 읽기·`extra_rules` 허용). API
+  server가 관리자 kubeconfig와 다르면 클러스터 호출 없이 실패하고, 연결 실패·토큰 만료는 `no`가 아니라 오류로 보고한다. 클러스터를 바꾸지 않는다. `-A`는 ClusterRoleBinding만
+  평가하므로 거부 항목(`get`·`list`·`watch secrets`, `create deployments`, `delete pods`)을 모든 네임스페이스에 `-n`으로도 묻고(목록 조회 실패는 오류),
+  토큰 발급 (`create serviceaccounts/token`)도 거부를 확인한다. 한계: 실행 시점에 있는 네임스페이스만 본다. `token_ttl`은 최소 10m·단위 중복 거부,
+  `extra_rules` 항목은 `resources`/`nonResourceURLs` 중 하나만 허용.
+- ✅ **NEW** `sbkube access audit`: `KUBECONFIG`·`settings.kubeconfig`·읽기 전용 kubeconfig에서 client-cert (관리자 수준) 사용자를 찾아
+  보고한다. 클러스터 호출 없음, 값은 출력하지 않음, `--strict`면 발견 시 종료 코드 1.
+- ✅ **NEW** `sbkube access issue [--ttl DURATION]` (2단계): 사람만(TTY) 실행해 관리자 자격증명으로 deployer ServiceAccount 토큰을 발급하고
+  `<token_dir>/deploy.token`(0600)과, 그 토큰 파일만 쓰는 deployer kubeconfig(0600)를 원자적으로 쓴다. 관리자 사용자 자격증명은 복사하지 않고, 토큰은 출력·로그·
+  argv·예외에 나오지 않는다. 생성물 형태의 기존 파일만 덮어쓰고(사용자 `<context>-agent-deploy` 하나, 이번 토큰 파일 경로), 관리자·읽기 전용 kubeconfig가 참조하는 자격증명
+  파일과 겹치면 거부하며, 기존 토큰 디렉토리는 chmod하지 않고 느슨하면 거부한다. 마지막에 `auth can-i create deployments.apps -A`로 확인한다. `namespace`와
+  ServiceAccount 이름은 DNS-1123으로 검증한다.
+- ✅ **NEW** `access init [--print]`: polypia와 같은 기본 이름의 RBAC 내장 템플릿을 적용하고 readonly tokenFile·readonly/deployer
+  kubeconfig를 생성한다. `--print`는 접속·쓰기 없는 매니페스트 출력이다. Secret 소유자·파일 경로 충돌·덮어쓰기를 사전 검사하며, readonly 추가 규칙은 읽기 전용으로 제한한다.
+- ✅ **NEW** `access revoke --profile readonly|deployer|all`: readonly 토큰 Secret 삭제 또는 deployer SA UID 재생성으로 자격증명을 회수한다.
+  로컬 파일과 기존 SA 메타데이터를 보존하고 부분 실패를 명시한다. 실제 `init`·`revoke`는 TTY와 독립된 `access-init`·`access-revoke` 배포 게이트를 거친다.
+- ✅ **NEW** `access.auto_profile`(기본 true): `apply`·`deploy`·`delete`·`upgrade`·`rollback`은 deployer, `status`는
+  readonly를 선택한다. 루트/하위 대상 충돌·누락·잘못된 주체·만료는 관리자 fallback 없이 거부한다. prune과 병렬 작업에도 선택을 유지하고, 로컬
+  `history`·`rollback --list`에는 토큰을 요구하지 않는다.
+- ✅ **NEW** 자동 선택 배포 기록에 context·API URL·서버 CA 지문을 보존한다. rollback은 이를 대조해 이전 관리자 파일이 없어도 같은 대상을 확인한다. 지문 없는 기존 기록의 검증
+  조건은 유지한다.
+- ✅ **NEW** `access.admin.ssh_host`·`expected_hostname`: `access issue`가 노드의 `sudo -n k3s kubectl`로 토큰을 발급한다. 로컬 관리자 파일
+  없이 agent kubeconfig의 server·CA를 사용하고, SSH hostname과 공개 서버 CA가 일치해야 발급한다. SSH 호스트 키 검증을 유지하며 원격 실패 출력은 숨긴다.
+- ✅ **FIX** `access issue`의 충돌 보호에 관리자·readonly의 서버 CA 파일을 포함한다. kubeconfig 내부 파일 참조의 `~`는 client-go처럼 홈으로 확장하지 않는다.
+- ✅ **FIX** `access init`·`access issue`가 만드는 kubeconfig의 사용자 이름을 context 이름별로 유일하게 바꾼다(서로 다른 클러스터가 같은 context 이름을 쓰면
+  여전히 겹친다): readonly는 `<context>-agent-readonly`, deployer는 `<context>-agent-deploy`(예:
+  `polypia-cluster-agent-readonly`). 고정 이름 `readonly`·`deploy`는 `KUBECONFIG`로 여러 파일을 병합하면 클러스터 간에 충돌하고, kubectl은 먼저 읽힌
+  같은 이름 항목을 쓰므로 다른 클러스터의 자격증명이 쓰일 수 있었다. 이전 이름의 기존 생성물은 생성물 형태(사용자 하나, `tokenFile`만, 이번 토큰 파일 경로)이면 그대로 인식해 다음
+  `init`·`issue`가 새 이름으로 다시 쓴다. 사용자 이름이 다르거나 다른 자격증명 키가 있는 파일은 계속 거부한다. 이전 이름을 직접 참조하는 외부 스크립트가 있으면 새 이름으로 갱신해야 한다.
 
 **배포 게이트 `sbkube-gate.yaml`** (`sbkube/utils/deploy_gate.py`, `deploy_gate_config.py`)
 
-- ✅ **NEW**: 클러스터를 바꾸는 명령(`deploy`, `apply`, `upgrade`, `delete`, `rollback`,
-  `migrate`)이 실행 전에 설정된 게이트 명령을 돌린다. `mode: enforce`면 실패 시 거부,
-  `warn`이면 경고 후 진행, `off`면 건너뛴다. 작업 이름(`apply --prune-disabled`는 `prune`)을
-  인자와 `SBKUBE_GATE_OPERATION`으로 넘긴다.
-- ✅ 설정은 `sbkube.yaml`과 분리된 `sbkube-gate.yaml`이다. 워크스페이스 루트가 전역, phase·앱
-  그룹 디렉토리가 개별이며, 전역 `precedence`(`asymmetric` 기본 · `individual` · `global`)와
-  `allow_override`로 충돌을 정하고 어긋나면 경고 후 실행한다. 게이트 명령은 전역 파일에만 두고
-  가장 엄격한 모드로 한 번 돌린다. 개별 파일만 있고 전역 파일이 없으면 거부한다.
-- ✅ 게이트는 CLI 그룹(`SbkubeGroup.add_command`) 한 곳에서 걸리고, `apply` 내부 호출·
-  workspace 스레드에서는 한 번만 돈다. 새 명령이 분류되지 않으면 테스트가 실패한다.
-- ✅ `--skip-deploy-gate=<사유>`: 사유와 대화형 터미널이 필요하며 상태 DB
-  `deploy_gate_skips`에 기록된다. 환경변수 우회는 없다.
-- ✅ **NEW** `sbkube gate grant --pid <PID> --reason <사유>`: 전역 파일의 `agent_grant.ttl`
-  (`<n>m`·`<n>h`·`<n>d`·`unlimited`, 기본 `1h`)이 있으면 사람이 터미널에서 에이전트 세션 하나에
-  게이트 통과를 허용한다. 프로세스 조상 관계(PID와 시작 시각)로 판정하므로 다른 세션·재사용 PID에는
-  적용되지 않고, `unlimited`는 세션 프로세스가 끝나면 사라진다. 기록은 `deploy_gate_grants`.
+- ✅ **NEW**: 클러스터를 바꾸는 명령(`deploy`, `apply`, `upgrade`, `delete`, `rollback`, `migrate`)이 실행 전에 설정된 게이트 명령을 돌린다.
+  `mode: enforce`면 실패 시 거부, `warn`이면 경고 후 진행, `off`면 건너뛴다. 작업 이름(`apply --prune-disabled`는 `prune`)을 인자와
+  `SBKUBE_GATE_OPERATION`으로 넘긴다.
+- ✅ 설정은 `sbkube.yaml`과 분리된 `sbkube-gate.yaml`이다. 워크스페이스 루트가 전역, phase·앱 그룹 디렉토리가 개별이며, 전역 `precedence`(`asymmetric` 기본 ·
+  `individual` · `global`)와 `allow_override`로 충돌을 정하고 어긋나면 경고 후 실행한다. 게이트 명령은 전역 파일에만 두고 가장 엄격한 모드로 한 번 돌린다. 개별 파일만 있고
+  전역 파일이 없으면 거부한다.
+- ✅ 게이트는 CLI 그룹(`SbkubeGroup.add_command`) 한 곳에서 걸리고, `apply` 내부 호출· workspace 스레드에서는 한 번만 돈다. 새 명령이 분류되지 않으면 테스트가 실패한다.
+- ✅ `--skip-deploy-gate=<사유>`: 사유와 대화형 터미널이 필요하며 상태 DB `deploy_gate_skips`에 기록된다. 환경변수 우회는 없다.
+- ✅ **NEW** `sbkube gate grant --pid <PID> --reason <사유>`: 전역 파일의 `agent_grant.ttl` (`<n>m`·`<n>h`·`<n>d`·`unlimited`,
+  기본 `1h`)이 있으면 사람이 터미널에서 에이전트 세션 하나에 게이트 통과를 허용한다. 프로세스 조상 관계(PID와 시작 시각)로 판정하므로 다른 세션·재사용 PID에는 적용되지 않고, `unlimited`는
+  세션 프로세스가 끝나면 사라진다. 기록은 `deploy_gate_grants`.
 - `sbkube-gate.yaml`이 없으면 동작은 이전과 같다. 형식이 틀린 게이트 파일은 명령을 거부한다.
 
 **롤백 코드 변경 확인** (v0.11.7, `sbkube/state/rollback_compare.py`, `deploy_recorder.py`)
 
-- ✅ **NEW**: `deploy`·`apply`가 Helm 앱 배포 성공 시 롤백 지점(chart, chart version,
-  values digest, Helm revision, source commit = `git rev-parse HEAD`, 무시되지 않은 untracked
-  파일을 포함해 변경이 있으면 `-dirty`)을 상태 DB에 기록한다. 기록 실패는 경고만 내고 배포를
-  실패시키지 않는다.
-- ✅ `sbkube rollback`이 현재 배포와 되돌릴 상태(같은 release·namespace의 revision - 1 기록)를
-  chart, chart version, values digest, source commit으로 비교해 차이가 없으면 바로 진행하고,
-  차이가 있거나 비교할 수 없으면 요약과 12자리 difference digest를 보여 주며 대화형 터미널에서
-  그 digest를 입력해야 진행한다. `--confirm-digest`로 넘길 수 있고 `--force`는 우회하지 않는다.
-- ✅ 지정한 배포가 그 release의 최신 기록이 아니거나 `helm status`의 live revision이 기록과
-  다르거나 읽을 수 없으면(60초 timeout 포함) 비교할 수 없는 것으로 보고 확인을 요구한다.
-- `--target`은 비교 기준일 뿐이며 되돌리는 대상은 항상 revision - 1이다. `--target` 기록의
-  revision이 다르면 거부한다.
-- 기존 상태 DB에는 `deployments.source_commit` 열을 자동으로 추가한다. 이 기능 이전 배포는
-  source commit이 없어 롤백 시 확인을 요구한다.
+- ✅ **NEW**: `deploy`·`apply`가 Helm 앱 배포 성공 시 롤백 지점(chart, chart version, values digest, Helm revision, source commit =
+  `git rev-parse HEAD`, 무시되지 않은 untracked 파일을 포함해 변경이 있으면 `-dirty`)을 상태 DB에 기록한다. 기록 실패는 경고만 내고 배포를 실패시키지 않는다.
+- ✅ `sbkube rollback`이 현재 배포와 되돌릴 상태(같은 release·namespace의 revision - 1 기록)를 chart, chart version, values digest, source
+  commit으로 비교해 차이가 없으면 바로 진행하고, 차이가 있거나 비교할 수 없으면 요약과 12자리 difference digest를 보여 주며 대화형 터미널에서 그 digest를 입력해야 진행한다.
+  `--confirm-digest`로 넘길 수 있고 `--force`는 우회하지 않는다.
+- ✅ 지정한 배포가 그 release의 최신 기록이 아니거나 `helm status`의 live revision이 기록과 다르거나 읽을 수 없으면(60초 timeout 포함) 비교할 수 없는 것으로 보고 확인을
+  요구한다.
+- `--target`은 비교 기준일 뿐이며 되돌리는 대상은 항상 revision - 1이다. `--target` 기록의 revision이 다르면 거부한다.
+- 기존 상태 DB에는 `deployments.source_commit` 열을 자동으로 추가한다. 이 기능 이전 배포는 source commit이 없어 롤백 시 확인을 요구한다.
 
 **롤백 클러스터 고정과 앱 선택** (#6, #5, `sbkube/state/rollback_cluster.py`)
 
-- ⚠️ `sbkube rollback`의 `helm status`·`helm rollback`·`kubectl`이 현재 kube context가 아니라
-  배포 기록의 `sources_snapshot`에 있는 `kubeconfig`·`kubeconfig_context`로 실행된다. 전역
-  `--kubeconfig`/`--context`는 context 이름과 그 context의 API server가 기록과 같을 때만
-  대신 쓰이고, 다르면 거부한다(context 이름이 같아도 server가 다르면 구분하지만, server URL까지
-  같은 `127.0.0.1:6443` 터널 같은 경우는 구분하지 못한다). 기록이 없는
-  배포는 두 옵션을 반드시 줘야 하며, kubeconfig 파일이 없거나 context가 그 파일에 없으면
-  거부한다. 롤백 기록에는 실제로 실행한 kubeconfig·context를 남긴다. `--list`는 상태 DB만
+- ⚠️ `sbkube rollback`의 `helm status`·`helm rollback`·`kubectl`이 현재 kube context가 아니라 배포 기록의 `sources_snapshot`에 있는
+  `kubeconfig`·`kubeconfig_context`로 실행된다. 전역 `--kubeconfig`/`--context`는 context 이름과 그 context의 API server가 기록과 같을 때만
+  대신 쓰이고, 다르면 거부한다(context 이름이 같아도 server가 다르면 구분하지만, server URL까지 같은 `127.0.0.1:6443` 터널 같은 경우는 구분하지 못한다). 기록이 없는 배포는 두
+  옵션을 반드시 줘야 하며, kubeconfig 파일이 없거나 context가 그 파일에 없으면 거부한다. 롤백 기록에는 실제로 실행한 kubeconfig·context를 남긴다. `--list`는 상태 DB만
   읽어 클러스터가 필요 없다.
-- `sbkube deploy`가 배포 기록의 `kubeconfig`·`kubeconfig_context`에 sources.yaml 값이 아니라
-  실제로 쓴 값(전역 `--kubeconfig`/`--context` 우선)을 저장한다.
-- ⚠️ `--scope phase`에서 phase에 해당하는 앱을 찾지 못하면 경고 후 모든 앱을 롤백하던 동작을
-  거부로 바꿨다. 빈 앱 목록(`app_names=[]`)은 "모든 앱"이 아니라 오류다.
+- `sbkube deploy`가 배포 기록의 `kubeconfig`·`kubeconfig_context`에 sources.yaml 값이 아니라 실제로 쓴 값(전역 `--kubeconfig`/`--context`
+  우선)을 저장한다.
+- ⚠️ `--scope phase`에서 phase에 해당하는 앱을 찾지 못하면 경고 후 모든 앱을 롤백하던 동작을 거부로 바꿨다. 빈 앱 목록(`app_names=[]`)은 "모든 앱"이 아니라 오류다.
 
 **marker 경계 기반 클러스터 설정 상속**
 
-- `apply`, `prepare`, `deploy`는 `.sbkube-workspace` 내부에서만 공용
-  클러스터·저장소 설정을 상속한다. 우선순위는 CLI > 앱 > phase > 루트다.
-- marker 없는 중첩 앱은 임의의 상위 `sbkube.yaml`을 더 이상 흡수하지 않는다.
-  의도한 루트에 `.sbkube-workspace`를 추가하고 공용 설정을 옮기거나,
-  앱에 클러스터 설정을 직접 선언해 마이그레이션한다.
-- `~/.kube/config`와 `default`의 암묵 기본값을 제거했다. 클러스터가 필요한
-  명령은 `kubeconfig`와 `kubeconfig_context`를 명시적으로 요구한다.
+- `apply`, `prepare`, `deploy`는 `.sbkube-workspace` 내부에서만 공용 클러스터·저장소 설정을 상속한다. 우선순위는 CLI > 앱 > phase > 루트다.
+- marker 없는 중첩 앱은 임의의 상위 `sbkube.yaml`을 더 이상 흡수하지 않는다. 의도한 루트에 `.sbkube-workspace`를 추가하고 공용 설정을 옮기거나, 앱에 클러스터 설정을 직접 선언해
+  마이그레이션한다.
+- `~/.kube/config`와 `default`의 암묵 기본값을 제거했다. 클러스터가 필요한 명령은 `kubeconfig`와 `kubeconfig_context`를 명시적으로 요구한다.
 
 **설정 상속 `_parent`** (`sbkube/utils/config_inheritance.py`)
 
-- ✅ **NEW**: 설정 문서가 `_parent:` 로 다른 설정을 상속한다. 부모를 먼저 적재해
-  현재 문서를 그 위에 deep merge 한다(자식 우선, 리스트는 교체).
-- ✅ **NEW**: 워크스페이스 앵커 `@lib/...` — 상위로 올라가며 찾은
-  `.sbkube-workspace` 의 `anchors:` 표로 해석한다.
-- ✅ `values:` 만은 교체가 아니라 **부모가 앞**에 붙는다(helm 이 뒤 파일을 나중에
-  적용하므로 부모=base, 자식=overlay). 부모의 항목은 **절대경로로 재작성**된다 —
-  소비자는 `values` 를 자식의 앱 디렉터리 기준으로 푸는데 부모 파일은 거기 없다.
-- ⚠️ **fail closed**: 못 푸는 참조·순환·읽기 실패는 전부 `ParentResolutionError`.
-  경고 후 진행하면 문서는 여전히 유효한 채(`values` 기본값이 빈 리스트다)
-  차트가 **기본 설정으로** 렌더돼 아무것도 빨갛지 않다.
-- ⚠️ 부모 앱에 `overrides`/`manifests` 등 다른 디렉터리 상대 경로 키가 있으면
-  거부한다. `values` 만 절대경로화하므로 나머지는 자식 기준으로 잘못 풀린다.
-- 발동 조건은 **문서의 종류**(`apiVersion: sbkube/...`)다. 같은 로더를 지나는
-  helm values 파일이 우연히 `_parent` 키를 가져도 건드리지 않는다.
-
+- ✅ **NEW**: 설정 문서가 `_parent:` 로 다른 설정을 상속한다. 부모를 먼저 적재해 현재 문서를 그 위에 deep merge 한다(자식 우선, 리스트는 교체).
+- ✅ **NEW**: 워크스페이스 앵커 `@lib/...` — 상위로 올라가며 찾은 `.sbkube-workspace` 의 `anchors:` 표로 해석한다.
+- ✅ `values:` 만은 교체가 아니라 **부모가 앞**에 붙는다(helm 이 뒤 파일을 나중에 적용하므로 부모=base, 자식=overlay). 부모의 항목은 **절대경로로 재작성**된다 — 소비자는
+  `values` 를 자식의 앱 디렉터리 기준으로 푸는데 부모 파일은 거기 없다.
+- ⚠️ **fail closed**: 못 푸는 참조·순환·읽기 실패는 전부 `ParentResolutionError`. 경고 후 진행하면 문서는 여전히 유효한 채(`values` 기본값이 빈 리스트다) 차트가
+  **기본 설정으로** 렌더돼 아무것도 빨갛지 않다.
+- ⚠️ 부모 앱에 `overrides`/`manifests` 등 다른 디렉터리 상대 경로 키가 있으면 거부한다. `values` 만 절대경로화하므로 나머지는 자식 기준으로 잘못 풀린다.
+- 발동 조건은 **문서의 종류**(`apiVersion: sbkube/...`)다. 같은 로더를 지나는 helm values 파일이 우연히 `_parent` 키를 가져도 건드리지 않는다.
 
 ## [0.11.0] - 2026-02-25
 
@@ -154,12 +121,10 @@ ______________________________________________________________________
 
 ### 🐛 Bug Fixes
 
-- 상태 DB 자가 마이그레이션이 `app_deployments.app_group` 컬럼을 추가한다.
-  컬럼은 2025-10-31(af0eb70)에 모델에 추가됐지만 `_ADDED_COLUMNS` 장치에
-  등록되지 않아, 그 이전 스키마로 생성된 기존 DB(`~/.sbkube/deployments.db`)에서
-  모든 app 배포 기록 INSERT가 `table app_deployments has no column named
-  app_group`으로 실패했다(배포 자체는 성공, rollback point만 누락). 다음
-  `uv run sbkube` 실행 시 컬럼이 자동 추가되며 수동 DB 조작은 필요 없다.
+- 상태 DB 자가 마이그레이션이 `app_deployments.app_group` 컬럼을 추가한다. 컬럼은 2025-10-31(af0eb70)에 모델에 추가됐지만 `_ADDED_COLUMNS` 장치에 등록되지
+  않아, 그 이전 스키마로 생성된 기존 DB(`~/.sbkube/deployments.db`)에서 모든 app 배포 기록 INSERT가
+  `table app_deployments has no column named app_group`으로 실패했다(배포 자체는 성공, rollback point만 누락). 다음 `uv run sbkube` 실행 시
+  컬럼이 자동 추가되며 수동 DB 조작은 필요 없다.
 
 ## [0.9.1] - 2025-12-01
 
@@ -168,6 +133,7 @@ ______________________________________________________________________
 **Update Management System** (v0.9.1)
 
 - ✅ **NEW**: `sbkube check-updates` command - Check for available Helm chart updates
+
   - Compares deployed chart versions with latest available versions
   - Visual indicators: 🔴 major, 🟡 minor, 🟢 patch updates
   - Supports semantic version comparison with pre-release and build metadata
@@ -176,17 +142,20 @@ ______________________________________________________________________
   - LLM-friendly output support via `--format llm`
 
 - ✅ **NEW**: `sbkube status --check-updates` integration
+
   - Combined status and update checking in single command
   - Displays current deployment status alongside available updates
   - Streamlined workflow for regular maintenance checks
 
 - ✅ **NEW**: Version comparison utilities (`sbkube/utils/version_compare.py`)
+
   - Semantic version comparison with OUTDATED/SAME/NEWER states
   - Update type detection: major/minor/patch/pre-release
   - Pre-release and build metadata handling
   - Comprehensive test coverage (100%)
 
 - ✅ **NEW**: Enhanced Helm utilities (`sbkube/utils/helm_util.py`)
+
   - `get_all_helm_releases()`: List all releases across namespaces
   - `search_helm_chart()`: Query Helm repositories for charts
   - `get_latest_chart_version()`: Fetch latest available version
@@ -256,6 +225,7 @@ sbkube apply
 ### Added
 
 - **Workspace CLI Commands**:
+
   - `sbkube workspace validate`: Validate workspace.yaml configuration
   - `sbkube workspace graph`: Visualize phase dependency graph
   - `sbkube workspace deploy`: Execute multi-phase deployments
@@ -266,22 +236,26 @@ sbkube apply
   - `sbkube workspace history`: View deployment history for workspace phases
 
 - **Phase Dependency Resolution**:
+
   - Uses Kahn's algorithm for topological sorting
   - Detects circular dependencies
   - Supports parallel execution of independent phases
 
 - **Workspace Configuration**:
+
   - Full Pydantic model validation for workspace.yaml
   - WorkspaceConfig, PhaseConfig models with strict validation
   - Phase-level sources override support
   - Repository priority: App > Phase > Workspace
 
 - **State Management**:
+
   - Workspace-level state tracking
   - Deployment history per phase
   - Rollback support at phase level
 
 - **Documentation**:
+
   - Multi-phase examples: `examples/workspace-multi-phase/`
   - 40+ unit tests for multi-phase commands
 
@@ -289,7 +263,8 @@ sbkube apply
 
 ### Added
 
-- **Documentation as Code**: Added optional `notes` field to all app types for documenting design decisions, deployment order, and operational information
+- **Documentation as Code**: Added optional `notes` field to all app types for documenting design decisions, deployment
+  order, and operational information
   - Supports multiline YAML with `|` syntax
   - Available in all 9 app types: helm, yaml, action, exec, git, kustomize, http, noop, hook
   - CLI: `sbkube status --show-notes` flag added (foundation for future UI enhancement)
@@ -298,7 +273,8 @@ sbkube apply
 
 ### Fixed
 
-- **Test Infrastructure**: Fixed pytest module name collision by renaming duplicate test files in `tests/commands/` to use `_cli` suffix
+- **Test Infrastructure**: Fixed pytest module name collision by renaming duplicate test files in `tests/commands/` to
+  use `_cli` suffix
 - **Test Mocking**: Fixed `test_prepare_helm_app_success` test to properly simulate helm chart extraction
 
 ## [0.8.0] - 2025-11-13
@@ -309,8 +285,7 @@ sbkube apply
 
 - ⚠️ **BREAKING**: Chart path structure changed from `.sbkube/charts/{chart-name}/` to
   `.sbkube/charts/{repo}/{chart-name}-{version}/`
-- ✅ **FIXED**: Charts from different repos with same name no longer collide (e.g., `grafana/loki` vs
-  `my-company/redis`)
+- ✅ **FIXED**: Charts from different repos with same name no longer collide (e.g., `grafana/loki` vs `my-company/redis`)
 - ✅ **FIXED**: Same chart with different versions can now coexist (e.g., `redis:18.0.0` and `redis:19.0.0`)
 - ✅ **NEW**: Automatic legacy path detection with migration guide
 
@@ -872,7 +847,9 @@ apps:
 
 **v0.6.1**: Linting/formatting cleanup (63 import fixes, ruff/mypy/bandit passes), help 화면 카테고리 그룹화
 
-**v0.6.0**: App-Group dependency validation (`deps` field), deployment checker enhancement with namespace auto-detection, validate command `--app-dir` option, doctor command safety improvements, removed deprecated `sbkube cluster` and `sbkube state` commands
+**v0.6.0**: App-Group dependency validation (`deps` field), deployment checker enhancement with namespace
+auto-detection, validate command `--app-dir` option, doctor command safety improvements, removed deprecated
+`sbkube cluster` and `sbkube state` commands
 
 </details>
 
@@ -881,22 +858,25 @@ apps:
 
 **v0.5.1**: Redis → OpsTree Redis Operator 예제 전환
 
-**v0.5.0** (**Breaking**): Helm `repo`+`chart` → 단일 `chart` 필드, `--env`→`--profile`, Hooks 시스템, OCI Registry 지원, 고급 차트 커스터마이징, 의존성 관리, 38개 예제, `shell=True` 제거
+**v0.5.0** (**Breaking**): Helm `repo`+`chart` → 단일 `chart` 필드, `--env`→`--profile`, Hooks 시스템, OCI Registry 지원, 고급 차트
+커스터마이징, 의존성 관리, 38개 예제, `shell=True` 제거
 
 </details>
 
 <details>
 <summary>📦 v0.4.x — Examples, DX Improvements</summary>
 
-v0.4.10: deps 필드, v0.4.9: Glob 패턴, v0.4.8: Override 자동 감지, v0.4.7: sources.yaml 자동 탐색, v0.4.6: prepare 멱등성, v0.4.5: Kustomize 예제 100%, v0.4.4: 워크플로우 예제, v0.4.3: README 커버리지 100%, v0.4.1: helm_repos dict 통일, v0.4.0: --force 옵션
+v0.4.10: deps 필드, v0.4.9: Glob 패턴, v0.4.8: Override 자동 감지, v0.4.7: sources.yaml 자동 탐색, v0.4.6: prepare 멱등성, v0.4.5:
+Kustomize 예제 100%, v0.4.4: 워크플로우 예제, v0.4.3: README 커버리지 100%, v0.4.1: helm_repos dict 통일, v0.4.0: --force 옵션
 
 </details>
 
 <details>
 <summary>📦 v0.3.0 (2025-10-22) — Major Refactoring (Breaking)</summary>
 
-Apps list→dict, `pull-helm`+`install-helm`→단일 `helm`, `specs` 제거, HTTP 다운로드, 의존성 자동 해결, `sbkube migrate`, `copy-*` 제거, `render`→`template`, 설정 길이 50% 감소
+Apps list→dict, `pull-helm`+`install-helm`→단일 `helm`, `specs` 제거, HTTP 다운로드, 의존성 자동 해결, `sbkube migrate`, `copy-*` 제거,
+`render`→`template`, 설정 길이 50% 감소
 
 </details>
 
----
+______________________________________________________________________

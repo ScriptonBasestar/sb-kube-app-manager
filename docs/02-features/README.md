@@ -36,7 +36,6 @@ ______________________________________________________________________
 - **`apply -f sbkube.yaml --dry-run`** - 계획 검증
 - **`status` / `history`** - 상태 및 이력 조회
 
-
 ### 💡 기본 사용법
 
 ```bash
@@ -128,7 +127,8 @@ ______________________________________________________________________
 
 ### 🎯 BaseCommand 패턴
 
-모든 진입점은 Click 명령어이며, 일부는 상속하지 않는 헬퍼 클래스(`ApplyCommand`, `ValidateCommand`, `Workspace*Command`)에 위임합니다. 공통 기반 클래스 `BaseCommand`(`EnhancedBaseCommand`의 별칭)를 상속하는 것은 현재 `init`뿐이며, 이 클래스는 다음을 제공합니다:
+모든 진입점은 Click 명령어이며, 일부는 상속하지 않는 헬퍼 클래스(`ApplyCommand`, `ValidateCommand`, `Workspace*Command`)에 위임합니다. 공통 기반 클래스
+`BaseCommand`(`EnhancedBaseCommand`의 별칭)를 상속하는 것은 현재 `init`뿐이며, 이 클래스는 다음을 제공합니다:
 
 - 설정 파일 로딩
 - 전역 옵션 처리

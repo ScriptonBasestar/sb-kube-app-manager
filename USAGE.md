@@ -2,13 +2,15 @@
 
 > **Quick Reference**: Essential commands and workflows for SBKube v0.11.0
 >
-> **For Complete Details**: See [Commands Reference](docs/02-features/commands.md) and [Features Documentation](docs/02-features/)
+> **For Complete Details**: See [Commands Reference](docs/02-features/commands.md) and
+> [Features Documentation](docs/02-features/)
 
----
+______________________________________________________________________
 
 ## Quick Start
 
 ### Installation
+
 ```bash
 # Using pip
 pip install sbkube
@@ -21,6 +23,7 @@ sbkube version  # Expected: 0.11.0
 ```
 
 ### First Deployment (5 Minutes)
+
 ```bash
 # 1. Initialize project
 sbkube init
@@ -35,7 +38,7 @@ sbkube apply --dry-run
 sbkube apply
 ```
 
----
+______________________________________________________________________
 
 ## Core Workflow
 
@@ -49,10 +52,11 @@ sbkube apply
 ```
 
 **What happens:**
+
 1. **Prepare**: Downloads Helm charts and Git repositories
-2. **Build**: Customizes charts with overrides and removes
-3. **Template**: Renders Kubernetes manifests
-4. **Deploy**: Applies resources to your cluster
+1. **Build**: Customizes charts with overrides and removes
+1. **Template**: Renders Kubernetes manifests
+1. **Deploy**: Applies resources to your cluster
 
 ### Step-by-Step Workflow
 
@@ -72,7 +76,7 @@ sbkube template
 sbkube deploy
 ```
 
----
+______________________________________________________________________
 
 ## Common Use Cases
 
@@ -165,7 +169,7 @@ sbkube delete --app nginx
 sbkube delete --skip-not-found
 ```
 
----
+______________________________________________________________________
 
 ## Key Features
 
@@ -192,6 +196,7 @@ apps:
 ```
 
 **Supported App Types:**
+
 - `helm` - Helm charts (remote or local)
 - `yaml` - Raw Kubernetes manifests
 - `git` - Git repositories
@@ -218,6 +223,7 @@ sbkube --profile production apply
 ```
 
 Configuration inheritance:
+
 ```
 config.yaml (base)
   ↓
@@ -250,6 +256,7 @@ apps:
 ### 4. Advanced Customization
 
 **Helm Chart Overrides:**
+
 ```yaml
 apps:
   grafana:
@@ -261,6 +268,7 @@ apps:
 ```
 
 **Resource Removal:**
+
 ```yaml
 apps:
   loki:
@@ -326,6 +334,7 @@ sbkube apply  # Uses LLM format
 ```
 
 LLM format output example:
+
 ```
 SBKUBE APPLY: success (12.3s)
 APPS: 2/2 deployed
@@ -360,50 +369,40 @@ sbkube status
 sbkube history
 ```
 
----
+______________________________________________________________________
 
 ## Command Quick Reference
 
 ### Essential Commands
 
-| Command | Purpose | Example |
-|---------|---------|---------|
-| `apply` | Complete workflow | `sbkube apply` |
-| `validate` | Check configuration | `sbkube validate` |
-| `status` | Check deployment status | `sbkube status --managed` |
-| `history` | View deployment history | `sbkube history` |
-| `check-updates` | Check chart updates | `sbkube check-updates` |
+| Command | Purpose | Example | |---------|---------|---------| | `apply` | Complete workflow | `sbkube apply` | |
+`validate` | Check configuration | `sbkube validate` | | `status` | Check deployment status | `sbkube status --managed`
+| | `history` | View deployment history | `sbkube history` | | `check-updates` | Check chart updates |
+`sbkube check-updates` |
 
 ### Utility Commands
 
-| Command | Purpose | Example |
-|---------|---------|---------|
-| `init` | Initialize project | `sbkube init --template basic` |
-| `doctor` | System diagnostics | `sbkube doctor --detailed` |
-| `version` | Show version | `sbkube version` |
+| Command | Purpose | Example | |---------|---------|---------| | `init` | Initialize project |
+`sbkube init --template basic` | | `doctor` | System diagnostics | `sbkube doctor --detailed` | | `version` | Show
+version | `sbkube version` |
 
 ### Management Commands
 
-| Command | Purpose | Example |
-|---------|---------|---------|
-| `upgrade` | Upgrade releases | `sbkube upgrade` |
-| `delete` | Remove deployments | `sbkube delete --dry-run` |
-| `rollback` | Revert to previous | `sbkube rollback <id>` |
+| Command | Purpose | Example | |---------|---------|---------| | `upgrade` | Upgrade releases | `sbkube upgrade` | |
+`delete` | Remove deployments | `sbkube delete --dry-run` | | `rollback` | Revert to previous | `sbkube rollback <id>` |
 
 ### Advanced Commands
 
-| Command | Purpose | Example |
-|---------|---------|---------|
-| `prepare` | Download sources | `sbkube prepare --force` |
-| `build` | Customize apps | `sbkube build --app nginx` |
-| `template` | Render manifests | `sbkube template --output-dir /tmp` |
-| `deploy` | Apply to cluster | `sbkube deploy --dry-run` |
+| Command | Purpose | Example | |---------|---------|---------| | `prepare` | Download sources |
+`sbkube prepare --force` | | `build` | Customize apps | `sbkube build --app nginx` | | `template` | Render manifests |
+`sbkube template --output-dir /tmp` | | `deploy` | Apply to cluster | `sbkube deploy --dry-run` |
 
----
+______________________________________________________________________
 
 ## Common Options
 
 ### Global Options (All Commands)
+
 - `--kubeconfig PATH` - Kubernetes config file
 - `--context NAME` - Kubernetes context
 - `--namespace NS` - Default namespace
@@ -411,40 +410,46 @@ sbkube history
 - `-v, --verbose` - Verbose logging
 
 ### Workflow Options
+
 - `--app-dir PATH` - Configuration directory
 - `--app NAME` - Process specific app
 - `--profile NAME` - Environment profile
 - `--dry-run` - Preview without applying
 
----
+______________________________________________________________________
 
 ## Target Users
 
 ### DevOps Engineers
+
 - **Need**: Consistent, repeatable deployments across environments
 - **Use**: Profiles, dependency management, state tracking
 - **Benefit**: Reduced deployment errors, automated workflows
 
 ### Platform Engineers
+
 - **Need**: Infrastructure automation and multi-cluster management
 - **Use**: Multi-phase orchestration (`sbkube.yaml`), hooks system, LLM integration
 - **Benefit**: Scalable deployment pipelines
 
 ### Solo Developers
+
 - **Need**: Simple k3s deployment without complexity
 - **Use**: Single `apply` command, init templates
 - **Benefit**: 5-minute setup to production
 
 ### AI Agents
+
 - **Need**: Automated deployment and monitoring
 - **Use**: `--format llm`, JSON output, status commands
 - **Benefit**: Token-efficient, machine-readable output
 
----
+______________________________________________________________________
 
 ## Example Workflows
 
 ### Simple Web App
+
 ```bash
 # Initialize
 sbkube init --template webapp
@@ -456,6 +461,7 @@ sbkube apply
 ```
 
 ### Microservices Stack
+
 ```bash
 # Use unified config for phased deployment
 cat > sbkube.yaml << EOF
@@ -478,6 +484,7 @@ sbkube apply -f sbkube.yaml
 ```
 
 ### GitOps Workflow
+
 ```bash
 # In CI/CD pipeline
 sbkube validate
@@ -486,7 +493,7 @@ sbkube --profile production apply
 sbkube status --unhealthy && exit 1
 ```
 
----
+______________________________________________________________________
 
 ## Next Steps
 
@@ -498,8 +505,6 @@ sbkube status --unhealthy && exit 1
 - **Troubleshooting**: [Common Issues](docs/07-troubleshooting/README.md)
 - **Examples**: [Example Configurations](examples/)
 
----
+______________________________________________________________________
 
-**Document Version**: 1.0
-**Last Updated**: 2026-02-25
-**SBKube Version**: 0.11.0
+**Document Version**: 1.0 **Last Updated**: 2026-02-25 **SBKube Version**: 0.11.0

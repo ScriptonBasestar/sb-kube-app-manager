@@ -1,17 +1,12 @@
----
-type: User Guide & Reference
-audience: End User
-topics: [hooks, automation, lifecycle, reference]
-llm_priority: medium
-last_updated: 2026-02-25
----
+______________________________________________________________________
+
+## type: User Guide & Reference audience: End User topics: [hooks, automation, lifecycle, reference] llm_priority: medium last_updated: 2026-02-25
 
 # 🔗 SBKube Hooks Guide & Reference
 
 > 배포 워크플로우의 각 단계에서 커스텀 스크립트를 실행하는 Hooks 시스템 가이드입니다.
 
-> **보안 주의**: Hooks는 **로컬 머신**에서 명령어/스크립트를 실행합니다.
-> `SBKUBE_ALLOW_EXEC=false` 환경변수로 비활성화 가능.
+> **보안 주의**: Hooks는 **로컬 머신**에서 명령어/스크립트를 실행합니다. `SBKUBE_ALLOW_EXEC=false` 환경변수로 비활성화 가능.
 
 ## TL;DR
 
@@ -25,7 +20,7 @@ last_updated: 2026-02-25
   - **App Types**: [application-types.md](application-types.md)
   - **Architecture**: [ARCHITECTURE.md](../../ARCHITECTURE.md)
 
----
+______________________________________________________________________
 
 ## Hook Levels
 
@@ -75,7 +70,7 @@ apps:
         - ./scripts/alert-grafana-failure.sh
 ```
 
----
+______________________________________________________________________
 
 ## Hook Naming Convention
 
@@ -102,7 +97,7 @@ apps:
 
 지원 명령어: `prepare`, `build`, `template`, `deploy`, `apply`
 
----
+______________________________________________________________________
 
 ## Execution Order
 
@@ -130,7 +125,7 @@ Command-level apply pre hooks
 Command-level apply post hooks
 ```
 
----
+______________________________________________________________________
 
 ## Hook Types
 
@@ -215,17 +210,13 @@ apps:
           retry_delay: 15
 ```
 
----
+______________________________________________________________________
 
 ## Task Types Reference
 
-| Task Type | 설명 | 주요 필드 |
-|-----------|------|-----------|
-| `shell` | 셸 명령어 실행 | `command`, `timeout` |
-| `manifests` | K8s 매니페스트 적용 | `paths`, `namespace` |
-| `validate` | 상태 검증 | `command`, `expected`, `retry`, `retry_delay` |
-| `wait` | 리소스 대기 | `resource`, `condition`, `timeout` |
-| `http` | HTTP 요청 | `url`, `method`, `expected_status` |
+| Task Type | 설명 | 주요 필드 | |-----------|------|-----------| | `shell` | 셸 명령어 실행 | `command`, `timeout` | | `manifests`
+| K8s 매니페스트 적용 | `paths`, `namespace` | | `validate` | 상태 검증 | `command`, `expected`, `retry`, `retry_delay` | | `wait`
+| 리소스 대기 | `resource`, `condition`, `timeout` | | `http` | HTTP 요청 | `url`, `method`, `expected_status` |
 
 ### validate Task
 
@@ -259,7 +250,7 @@ apps:
   retry_delay: 5
 ```
 
----
+______________________________________________________________________
 
 ## Environment Variables
 
@@ -267,28 +258,18 @@ Hook 실행 시 자동 설정되는 환경 변수:
 
 ### 전역 변수
 
-| 변수 | 설명 | 예시 |
-|------|------|------|
-| `SBKUBE_VERSION` | SBKube 버전 | `0.11.0` |
-| `SBKUBE_COMMAND` | 실행 중 명령어 | `deploy` |
-| `SBKUBE_HOOK_PHASE` | Hook 단계 | `pre`, `post`, `on_failure` |
-| `SBKUBE_NAMESPACE` | 전역 네임스페이스 | `production` |
-| `SBKUBE_KUBECONFIG` | kubeconfig 경로 | `~/.kube/config` |
-| `SBKUBE_CONTEXT` | kubectl 컨텍스트 | `k3s-prod` |
-| `SBKUBE_DRY_RUN` | Dry-run 모드 여부 | `true`, `false` |
+| 변수 | 설명 | 예시 | |------|------|------| | `SBKUBE_VERSION` | SBKube 버전 | `0.11.0` | | `SBKUBE_COMMAND` | 실행 중 명령어 |
+`deploy` | | `SBKUBE_HOOK_PHASE` | Hook 단계 | `pre`, `post`, `on_failure` | | `SBKUBE_NAMESPACE` | 전역 네임스페이스 |
+`production` | | `SBKUBE_KUBECONFIG` | kubeconfig 경로 | `~/.kube/config` | | `SBKUBE_CONTEXT` | kubectl 컨텍스트 | `k3s-prod`
+| | `SBKUBE_DRY_RUN` | Dry-run 모드 여부 | `true`, `false` |
 
 ### 앱별 변수 (App-Level Hook 전용)
 
-| 변수 | 설명 | 예시 |
-|------|------|------|
-| `SBKUBE_APP_NAME` | 앱 이름 | `grafana` |
-| `SBKUBE_APP_TYPE` | 앱 타입 | `helm` |
-| `SBKUBE_APP_NAMESPACE` | 앱 네임스페이스 | `monitoring` |
-| `SBKUBE_APP_STATUS` | 실행 결과 | `success`, `failed` |
-| `SBKUBE_HELM_CHART` | Helm 차트 | `grafana/grafana` |
-| `SBKUBE_HELM_VERSION` | 차트 버전 | `10.1.2` |
+| 변수 | 설명 | 예시 | |------|------|------| | `SBKUBE_APP_NAME` | 앱 이름 | `grafana` | | `SBKUBE_APP_TYPE` | 앱 타입 | `helm` | |
+`SBKUBE_APP_NAMESPACE` | 앱 네임스페이스 | `monitoring` | | `SBKUBE_APP_STATUS` | 실행 결과 | `success`, `failed` | |
+`SBKUBE_HELM_CHART` | Helm 차트 | `grafana/grafana` | | `SBKUBE_HELM_VERSION` | 차트 버전 | `10.1.2` |
 
----
+______________________________________________________________________
 
 ## Error Handling
 
@@ -308,10 +289,7 @@ apps:
 
 ### Hook 실패 동작
 
-| Hook 위치 | 실패 시 동작 |
-|-----------|-------------|
-| `pre_*` | 해당 앱/명령어 실행 **중단** |
-| `post_*` | 경고 로그, 나머지 프로세스 **계속** |
+| Hook 위치 | 실패 시 동작 | |-----------|-------------| | `pre_*` | 해당 앱/명령어 실행 **중단** | | `post_*` | 경고 로그, 나머지 프로세스 **계속** |
 | `on_*_failure` | 경고 로그만 (cascade 방지) |
 
 ### validate + retry 패턴
@@ -331,7 +309,7 @@ apps:
           timeout: 120
 ```
 
----
+______________________________________________________________________
 
 ## Best Practices
 
@@ -401,7 +379,7 @@ apps:
           retry_delay: 15
 ```
 
----
+______________________________________________________________________
 
 ## Related Documentation
 
@@ -410,8 +388,6 @@ apps:
 - **Commands**: [commands.md](commands.md)
 - **Architecture**: [ARCHITECTURE.md](../../ARCHITECTURE.md)
 
----
+______________________________________________________________________
 
-**Document Version**: 3.0
-**Last Updated**: 2026-02-25
-**SBKube Version**: 0.11.0
+**Document Version**: 3.0 **Last Updated**: 2026-02-25 **SBKube Version**: 0.11.0

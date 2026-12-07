@@ -2,15 +2,17 @@
 
 > **Quick Reference**: How to contribute to SBKube v0.9.1
 >
-> **For Complete Details**: See [Development Guide](docs/04-development/README.md) and [Coding Standards](docs/04-development/coding-standards.md)
+> **For Complete Details**: See [Development Guide](docs/04-development/README.md) and
+> [Coding Standards](docs/04-development/coding-standards.md)
 
 Thank you for your interest in contributing to SBKube! This document provides essential guidelines for getting started.
 
----
+______________________________________________________________________
 
 ## Quick Start
 
 ### Prerequisites
+
 - **Python 3.14+** (required)
 - **uv** package manager (recommended)
 - **Git**
@@ -37,7 +39,7 @@ sbkube version  # Should show: 0.9.1
 make test-quick # Run quick tests
 ```
 
----
+______________________________________________________________________
 
 ## Development Workflow
 
@@ -65,6 +67,7 @@ git commit -m "feat(scope): add my feature"
 ### 2. Code Quality
 
 **Before committing:**
+
 ```bash
 # Quick validation
 make check         # Fast syntax + type check
@@ -78,6 +81,7 @@ make test          # All tests (slower)
 ```
 
 **Code quality tools:**
+
 - **ruff**: Linting and formatting
 - **mypy**: Static type checking
 - **bandit**: Security scanning
@@ -86,6 +90,7 @@ make test          # All tests (slower)
 ### 3. Testing
 
 **Test categories:**
+
 ```bash
 # Unit tests (no external dependencies)
 make test-unit
@@ -101,24 +106,27 @@ make test
 ```
 
 **Writing tests:**
+
 - Place unit tests in `tests/unit/`
 - Place integration tests in `tests/integration/`
 - Use pytest fixtures for common setup
 - Mark slow/integration tests: `@pytest.mark.integration`
 
----
+______________________________________________________________________
 
 ## Contribution Guidelines
 
 ### Code Style
 
 **Follow existing patterns:**
+
 - **Type hints**: All functions must have type annotations
 - **Docstrings**: Public functions need clear docstrings
 - **Error handling**: Use specific exceptions, not bare `except`
 - **Naming**: `snake_case` for functions/variables, `PascalCase` for classes
 
 **Example:**
+
 ```python
 def deploy_helm_app(
     app_name: str,
@@ -156,6 +164,7 @@ We follow Conventional Commits:
 ```
 
 **Types:**
+
 - `feat`: New feature
 - `fix`: Bug fix
 - `docs`: Documentation changes
@@ -164,6 +173,7 @@ We follow Conventional Commits:
 - `chore`: Build process or auxiliary tool changes
 
 **Example:**
+
 ```
 feat(commands): add check-updates command for Helm chart version checking
 
@@ -177,20 +187,21 @@ Closes #123
 ### Pull Request Process
 
 1. **Fork the repository** on GitHub
-2. **Create a feature branch** from `master`
-3. **Make your changes** with clear commits
-4. **Run tests**: `make test`
-5. **Push to your fork**: `git push origin feature/my-feature`
-6. **Create Pull Request** on GitHub
+1. **Create a feature branch** from `master`
+1. **Make your changes** with clear commits
+1. **Run tests**: `make test`
+1. **Push to your fork**: `git push origin feature/my-feature`
+1. **Create Pull Request** on GitHub
 
 **PR Requirements:**
+
 - ✅ All tests pass (`make test`)
 - ✅ Code is linted (`make lint-fix`)
 - ✅ Type checking passes (`make check`)
 - ✅ Documentation updated if needed
 - ✅ Changelog entry added (if user-facing)
 
----
+______________________________________________________________________
 
 ## Project Structure
 
@@ -226,20 +237,22 @@ examples/               # Example configurations
 - `Makefile`: Development commands
 - `.pre-commit-config.yaml`: Pre-commit hooks
 
----
+______________________________________________________________________
 
 ## Making Specific Contributions
 
 ### Adding a New Command
 
 1. Create command file in `sbkube/commands/`
-2. Define a Click command; optionally inherit `EnhancedBaseCommand` for its helpers, as `init.py` does (other commands may delegate to plain helper classes)
-3. Register in `sbkube/cli.py`
-4. Add to command categories in `SbkubeGroup`
-5. Document in `docs/02-features/commands.md`
-6. Write tests in `tests/unit/commands/`
+1. Define a Click command; optionally inherit `EnhancedBaseCommand` for its helpers, as `init.py` does (other commands
+   may delegate to plain helper classes)
+1. Register in `sbkube/cli.py`
+1. Add to command categories in `SbkubeGroup`
+1. Document in `docs/02-features/commands.md`
+1. Write tests in `tests/unit/commands/`
 
 **Example skeleton:**
+
 ```python
 from sbkube.utils.base_command import EnhancedBaseCommand
 
@@ -260,15 +273,16 @@ class MyCommand(EnhancedBaseCommand):
 ### Adding a New App Type
 
 1. Create Pydantic model in `sbkube/models/config_model.py`
-2. Add deployer function in `sbkube/commands/deploy.py`
-3. Update `deploy_app()` dispatcher
-4. Document in `docs/02-features/application-types.md`
-5. Add examples in `examples/app-types/`
-6. Write comprehensive tests
+1. Add deployer function in `sbkube/commands/deploy.py`
+1. Update `deploy_app()` dispatcher
+1. Document in `docs/02-features/application-types.md`
+1. Add examples in `examples/app-types/`
+1. Write comprehensive tests
 
 ### Improving Documentation
 
 Documentation is highly valued! Areas to improve:
+
 - Typo fixes and clarifications
 - Usage examples
 - Troubleshooting guides
@@ -276,11 +290,12 @@ Documentation is highly valued! Areas to improve:
 - Tutorial additions
 
 **Documentation structure:**
+
 - Root documents (PRODUCT.md, USAGE.md, etc.): High-level overviews
 - `docs/` directory: Detailed documentation
 - Code comments: Implementation details
 
----
+______________________________________________________________________
 
 ## Development Commands Reference
 
@@ -308,7 +323,7 @@ make build          # Build package
 make clean          # Clean build artifacts
 ```
 
----
+______________________________________________________________________
 
 ## Getting Help
 
@@ -321,6 +336,7 @@ make clean          # Clean build artifacts
 ### Reporting Bugs
 
 When reporting bugs, please include:
+
 - SBKube version (`sbkube version`)
 - Python version (`python --version`)
 - Operating system
@@ -329,7 +345,8 @@ When reporting bugs, please include:
 - Relevant logs (use `--verbose`)
 
 **Template:**
-```markdown
+
+````markdown
 ## Bug Description
 [Clear description of the issue]
 
@@ -353,7 +370,8 @@ When reporting bugs, please include:
 ```bash
 $ sbkube --verbose apply
 [Paste logs here]
-```
+````
+
 ```
 
 ### Requesting Features
@@ -431,3 +449,4 @@ Your contributions help make Kubernetes deployment automation better for everyon
 **Document Version**: 1.0
 **Last Updated**: 2025-12-01
 **SBKube Version**: 0.9.1
+```

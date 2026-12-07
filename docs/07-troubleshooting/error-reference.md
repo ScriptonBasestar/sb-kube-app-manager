@@ -1343,7 +1343,8 @@ post_deploy_tasks:
 
 **Related Documentation:**
 
-- **[Hooks Guide & Reference](../02-features/hooks-guide.md)** - All hook types, environment variables, and best practices
+- **[Hooks Guide & Reference](../02-features/hooks-guide.md)** - All hook types, environment variables, and best
+  practices
 
 ______________________________________________________________________
 

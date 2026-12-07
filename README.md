@@ -103,6 +103,7 @@ sbkube status --check-updates
 ```
 
 **Key Features**:
+
 - 🔍 Semantic version comparison (major/minor/patch)
 - 🎨 Visual update indicators (🔴 🟡 🟢)
 - 🤖 LLM-friendly output support
@@ -184,8 +185,8 @@ ______________________________________________________________________
 
 - 👨‍💻 [Developer Guide](docs/04-development/) - 개발 환경 설정
 - 🤖 [AI Agent Guide](CLAUDE.md) - AI 에이전트 통합 가이드
-- 🏗️ [Architecture](docs/10-modules/sbkube/ARCHITECTURE.md) - 상세 아키텍처 설계 
-- 📄 [API Contract](docs/10-modules/sbkube/API_CONTRACT.md) - API 참조 
+- 🏗️ [Architecture](docs/10-modules/sbkube/ARCHITECTURE.md) - 상세 아키텍처 설계
+- 📄 [API Contract](docs/10-modules/sbkube/API_CONTRACT.md) - API 참조
 
 ### 🤖 AI Integration
 

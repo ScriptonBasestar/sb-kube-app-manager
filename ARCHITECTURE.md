@@ -4,7 +4,7 @@
 >
 > **상세 아키텍처**: [docs/10-modules/sbkube/ARCHITECTURE.md](docs/10-modules/sbkube/ARCHITECTURE.md)
 
----
+______________________________________________________________________
 
 ## System Overview
 
@@ -41,7 +41,9 @@
 
 ### 2. Command Layer (`sbkube/commands/` — 16 commands)
 
-- Every entry point is a Click command registered in `cli.py`; some delegate to helper classes (`ApplyCommand`, `ValidateCommand`, `Workspace*Command`) that do not inherit a base class; only `init` inherits `BaseCommand` (alias of `EnhancedBaseCommand`)
+- Every entry point is a Click command registered in `cli.py`; some delegate to helper classes (`ApplyCommand`,
+  `ValidateCommand`, `Workspace*Command`) that do not inherit a base class; only `init` inherits `BaseCommand` (alias of
+  `EnhancedBaseCommand`)
 - Core workflow: `prepare → build → template → deploy`
 - Unified: `apply` (4단계 자동 실행)
 - State: `status`, `history`, `rollback`
@@ -74,14 +76,10 @@
 
 ## Design Patterns
 
-| Pattern        | Implementation                                   |
-| -------------- | ------------------------------------------------ |
-| **Command**    | Click commands (only `init` inherits `BaseCommand`) |
-| **Strategy**   | `OutputFormatter` — multi-format output          |
-| **Observer**   | Hook system — pre/post workflow events           |
-| **Repository** | `ConfigManager` — configuration access           |
-| **Retry**      | Exponential backoff with jitter                  |
-| **Hexagonal**  | Clean separation: domain ↔ infrastructure        |
+| Pattern | Implementation | | -------------- | ------------------------------------------------ | | **Command** | Click
+commands (only `init` inherits `BaseCommand`) | | **Strategy** | `OutputFormatter` — multi-format output | |
+**Observer** | Hook system — pre/post workflow events | | **Repository** | `ConfigManager` — configuration access | |
+**Retry** | Exponential backoff with jitter | | **Hexagonal** | Clean separation: domain ↔ infrastructure |
 
 ## Exception Hierarchy
 
@@ -124,7 +122,7 @@ prepare → build → template → deploy
 - **로그**: 민감 정보 마스킹 (비밀번호, 토큰 등)
 - **RBAC**: 최소 권한 원칙 — 대상 네임스페이스에 대한 생성/수정/삭제 권한만 필요
 
----
+______________________________________________________________________
 
 ## Related Documents
 
@@ -132,8 +130,6 @@ prepare → build → template → deploy
 - **기술 스택**: [TECH_STACK.md](TECH_STACK.md)
 - **API 참조**: [docs/10-modules/sbkube/API_CONTRACT.md](docs/10-modules/sbkube/API_CONTRACT.md)
 
----
+______________________________________________________________________
 
-**Document Version**: 3.1
-**Last Updated**: 2026-02-25
-**SBKube Version**: 0.11.0
+**Document Version**: 3.1 **Last Updated**: 2026-02-25 **SBKube Version**: 0.11.0

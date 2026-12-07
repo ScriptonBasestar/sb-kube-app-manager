@@ -12,15 +12,15 @@ UNSAFE_FIXES ?=
 UNSAFE_FLAG = $(if $(UNSAFE_FIXES),--unsafe-fixes,)
 
 # check: 빠른 문법 + 타입 체크 (가장 빠름, 빌드 컴파일처럼 사용)
-# - Python 문법 체크: py_compile로 syntax error 검출
+# - Python 문법 체크: compileall로 패키지 전체의 syntax error 검출
 # - mypy: 기본 타입 검사 (엄격하지 않음)
 # - 용도: 코드 수정 후 빠른 검증, CI 사전 체크
 check:
 	@echo "🔍 Quick syntax and type check..."
 	@echo "✓ Checking Python syntax..."
-	@uv run python -m py_compile sbkube/**/*.py 2>&1 | grep -v "^$$" || echo "✅ Syntax OK"
+	@uv run python -m compileall -q $(LINT_DIRS_CORE)
 	@echo "✓ Running mypy..."
-	@uv run mypy $(LINT_DIRS_CORE) --ignore-missing-imports --no-error-summary $(EXCLUDE_DIRS) || echo "⚠️  Type check completed with warnings"
+	@uv run mypy $(LINT_DIRS_CORE) --ignore-missing-imports --no-error-summary $(EXCLUDE_DIRS)
 	@echo "✅ Quick check completed!"
 
 # lint-check: 검사만 (자동 수정 없음)
@@ -30,7 +30,7 @@ check:
 #   외부 게이트에는 "진단 0건"으로 보인다. 실측 47건이 0건으로 보였다.
 # - mypy: 타입 검사
 # - bandit: 보안 취약점 검사 (medium 레벨)
-# - mdformat: 마크다운 포맷팅 체크 (diff 모드)
+# - mdformat: 마크다운 포맷팅 체크 (check 모드)
 lint-check:
 	@echo "Running lint checks only (no auto-fix)..."
 	@echo "Running ruff check..."
@@ -38,9 +38,9 @@ lint-check:
 	@echo "Running mypy..."
 	uv run mypy $(LINT_DIRS_CORE) --ignore-missing-imports $(EXCLUDE_DIRS)
 	@echo "Running bandit security check..."
-	uv run bandit -r $(LINT_DIRS_SECURITY) --skip B101,B404,B603,B607,B602 --severity-level medium --quiet --exclude "*/tests/*,*/scripts/*,*/debug/*,*/examples/*" || echo "✅ Security check completed"
+	uv run bandit -r $(LINT_DIRS_SECURITY) --skip B101,B404,B603,B607,B602 --severity-level medium --quiet --exclude "*/tests/*,*/scripts/*,*/debug/*,*/examples/*"
 	@echo "Running mdformat check..."
-	uv run mdformat --check *.md docs/**/*.md --wrap 120 || echo "✅ Markdown format check completed"
+	uv run mdformat --check *.md docs/**/*.md --wrap 120
 
 lint: lint-check
 
@@ -60,7 +60,7 @@ lint-fix:
 	@echo "Running mypy..."
 	uv run mypy $(LINT_DIRS_CORE) --ignore-missing-imports $(EXCLUDE_DIRS)
 	@echo "Running bandit security check..."
-	uv run bandit -r $(LINT_DIRS_SECURITY) --skip B101,B404,B603,B607,B602 --severity-level medium --quiet --exclude "*/tests/*,*/scripts/*,*/debug/*,*/examples/*" || echo "✅ Security check completed"
+	uv run bandit -r $(LINT_DIRS_SECURITY) --skip B101,B404,B603,B607,B602 --severity-level medium --quiet --exclude "*/tests/*,*/scripts/*,*/debug/*,*/examples/*"
 	@echo "Running mdformat..."
 	uv run mdformat *.md docs/**/*.md --wrap 120
 

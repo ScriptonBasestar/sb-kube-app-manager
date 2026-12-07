@@ -17,9 +17,9 @@ ______________________________________________________________________
 - **Recommended Format**: `sbkube.yaml` (unified config)
 - **Related**: [Config Schema](config-schema.md)
 
-> **⚠️ Important**: Starting with v0.10.0, the legacy configuration format (`sources.yaml` + `config.yaml`)
-> is deprecated. Convert to the new unified format (`sbkube.yaml`) manually.
-> Starting with v0.11.0, multi-phase deployment is handled through `sbkube apply -f sbkube.yaml`.
+> **⚠️ Important**: Starting with v0.10.0, the legacy configuration format (`sources.yaml` + `config.yaml`) is
+> deprecated. Convert to the new unified format (`sbkube.yaml`) manually. Starting with v0.11.0, multi-phase deployment
+> is handled through `sbkube apply -f sbkube.yaml`.
 
 ______________________________________________________________________
 
@@ -67,17 +67,12 @@ breaking changes that require configuration migration.
 
 ### Version History
 
-| Version | Release Date | Major Changes |
-|---------|--------------|---------------|
-| v0.11.0 | 2026-02-25 | Unified apply workflow for multi-phase deployments |
-| v0.10.0 | 2025-02-04 | Unified config (sbkube.yaml), recursive executor, rollback_scope |
-| v0.9.0 | 2025-01-20 | Early multi-phase deployment support |
-| v0.7.1 | 2025-01-06 | Cluster global values, helm_label_injection, error handling |
-| v0.7.0 | 2025-01-03 | LLM output integration |
-| v0.6.1 | 2025-01-03 | Enhanced error handling |
-| v0.6.0 | 2024-12-15 | State management, helm format |
-| v0.5.0 | 2024-11-01 | Working directory consolidation |
-| v0.4.x | 2024-09-01 | Initial stable release |
+| Version | Release Date | Major Changes | |---------|--------------|---------------| | v0.11.0 | 2026-02-25 | Unified
+apply workflow for multi-phase deployments | | v0.10.0 | 2025-02-04 | Unified config (sbkube.yaml), recursive executor,
+rollback_scope | | v0.9.0 | 2025-01-20 | Early multi-phase deployment support | | v0.7.1 | 2025-01-06 | Cluster global
+values, helm_label_injection, error handling | | v0.7.0 | 2025-01-03 | LLM output integration | | v0.6.1 | 2025-01-03 |
+Enhanced error handling | | v0.6.0 | 2024-12-15 | State management, helm format | | v0.5.0 | 2024-11-01 | Working
+directory consolidation | | v0.4.x | 2024-09-01 | Initial stable release |
 
 ______________________________________________________________________
 
@@ -169,9 +164,8 @@ ______________________________________________________________________
 
 ### Migration to v0.10.0
 
-**Release Date**: 2025-02-04
-**Type**: Major Release
-**Breaking Changes**: Configuration format (backward compatible with warnings)
+**Release Date**: 2025-02-04 **Type**: Major Release **Breaking Changes**: Configuration format (backward compatible
+with warnings)
 
 #### What's New
 
@@ -196,6 +190,7 @@ sbkube validate
 **2. Review the Generated File**
 
 수동 전환 시 다음 항목을 매핑합니다:
+
 - `sources.yaml` settings → `settings` section
 - `config.yaml` apps → `apps` section
 - legacy phase file phases → `phases` section
@@ -215,6 +210,7 @@ sbkube apply -f sbkube.yaml --dry-run
 **5. Remove Legacy Files (Optional)**
 
 After verifying the migration:
+
 ```bash
 # Backup first
 mkdir legacy-backup
@@ -226,13 +222,9 @@ mv legacy-phase.yaml legacy-backup/
 
 #### Configuration Mapping
 
-| Legacy Format | Unified Format |
-|---------------|----------------|
-| `sources.yaml` | `settings:` section |
-| `config.yaml` | `apps:` section |
-| `legacy-phase.yaml` | `metadata:` + `phases:` sections |
-| `helm_repos:` (list) | `settings.helm_repos:` (dict) |
-| `repos:` | `settings.helm_repos:` |
+| Legacy Format | Unified Format | |---------------|----------------| | `sources.yaml` | `settings:` section | |
+`config.yaml` | `apps:` section | | `legacy-phase.yaml` | `metadata:` + `phases:` sections | | `helm_repos:` (list) |
+`settings.helm_repos:` (dict) | | `repos:` | `settings.helm_repos:` |
 
 #### New Features in v0.10.0
 
@@ -270,9 +262,7 @@ ______________________________________________________________________
 
 ### Migration to v0.9.0
 
-**Release Date**: 2025-01-20
-**Type**: Feature Release
-**Breaking Changes**: None
+**Release Date**: 2025-01-20 **Type**: Feature Release **Breaking Changes**: None
 
 #### What's New
 
@@ -342,8 +332,7 @@ global_values:  # Inline values (higher priority)
    # Check rendered YAML for cluster global values
    ```
 
-**See:** [config-schema.md](config-schema.md),
-[examples/cluster-global-values/](../../examples/cluster-global-values/)
+**See:** [config-schema.md](config-schema.md), [examples/cluster-global-values/](../../examples/cluster-global-values/)
 
 **2. helm_label_injection Control**
 

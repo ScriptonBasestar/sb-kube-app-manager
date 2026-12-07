@@ -1,10 +1,6 @@
----
-type: API Reference
-audience: End User
-topics: [app-types, helm, yaml, git, http, action, exec, kustomize, noop, hook]
-llm_priority: high
-last_updated: 2026-02-25
----
+______________________________________________________________________
+
+## type: API Reference audience: End User topics: [app-types, helm, yaml, git, http, action, exec, kustomize, noop, hook] llm_priority: high last_updated: 2026-02-25
 
 # 📦 SBKube Application Types
 
@@ -19,23 +15,17 @@ last_updated: 2026-02-25
   - **Config Schema**: [config-schema.md](../03-configuration/config-schema.md)
   - **Commands**: [commands.md](commands.md)
 
----
+______________________________________________________________________
 
 ## App Type Summary
 
-| Type | 용도 | prepare | build | deploy |
-|------|------|---------|-------|--------|
-| `helm` | Helm 차트 배포 | ✅ pull chart | ✅ overrides/removes | ✅ helm upgrade --install |
-| `yaml` | YAML 매니페스트 적용 | - | - | ✅ kubectl apply |
-| `git` | Git 리포 클론 | ✅ git clone | - | - |
-| `http` | HTTP 파일 다운로드 | ✅ download | - | - |
-| `action` | kubectl apply/delete | - | - | ✅ action 실행 |
-| `exec` | 커맨드 실행 | - | - | ✅ 셸 명령어 |
-| `kustomize` | Kustomize 빌드 | - | ✅ kustomize build | ✅ kubectl apply |
-| `noop` | 아무것도 안 함 | - | - | - |
-| `hook` | HookApp (커스텀 훅) | - | - | ✅ hook 실행 |
+| Type | 용도 | prepare | build | deploy | |------|------|---------|-------|--------| | `helm` | Helm 차트 배포 | ✅ pull chart
+| ✅ overrides/removes | ✅ helm upgrade --install | | `yaml` | YAML 매니페스트 적용 | - | - | ✅ kubectl apply | | `git` | Git 리포
+클론 | ✅ git clone | - | - | | `http` | HTTP 파일 다운로드 | ✅ download | - | - | | `action` | kubectl apply/delete | - | - | ✅
+action 실행 | | `exec` | 커맨드 실행 | - | - | ✅ 셸 명령어 | | `kustomize` | Kustomize 빌드 | - | ✅ kustomize build | ✅ kubectl apply
+| | `noop` | 아무것도 안 함 | - | - | - | | `hook` | HookApp (커스텀 훅) | - | - | ✅ hook 실행 |
 
----
+______________________________________________________________________
 
 ## helm
 
@@ -43,11 +33,8 @@ Helm 차트를 pull/build/deploy 합니다. 가장 많이 사용되는 타입입
 
 ### Chart 형식
 
-| chart 값 | 타입 | 예시 |
-|----------|------|------|
-| `repo/chart` | 원격 (Remote) | `grafana/grafana` |
-| `./path` | 로컬 (상대경로) | `./charts/my-app` |
-| `/path` | 로컬 (절대경로) | `/opt/charts/app` |
+| chart 값 | 타입 | 예시 | |----------|------|------| | `repo/chart` | 원격 (Remote) | `grafana/grafana` | | `./path` | 로컬
+(상대경로) | `./charts/my-app` | | `/path` | 로컬 (절대경로) | `/opt/charts/app` |
 
 ### 설정
 
@@ -146,7 +133,7 @@ apps:
 - **atomic**: 프로덕션에서는 `atomic: true` 권장
 - **depends_on**: 앱 간 의존성은 순서만 보장. `wait: false` 사용 시 주의
 
----
+______________________________________________________________________
 
 ## yaml
 
@@ -166,11 +153,12 @@ apps:
 **Workflow**: `deploy` 단계에서 `kubectl apply -f` 실행
 
 **사용 사례**:
+
 - CRD 적용
 - 단순 ConfigMap/Secret 배포
 - Helm 없이 리소스 직접 적용
 
----
+______________________________________________________________________
 
 ## git
 
@@ -193,11 +181,12 @@ apps:
 **Workflow**: `prepare` 단계에서 `git clone` 실행
 
 **사용 사례**:
+
 - 외부 Helm 차트 가져오기
 - 공통 매니페스트 리포지토리 동기화
 - OLM Operator 번들 클론
 
----
+______________________________________________________________________
 
 ## http
 
@@ -216,10 +205,11 @@ apps:
 **Workflow**: `prepare` 단계에서 HTTP GET 실행
 
 **사용 사례**:
+
 - CRD YAML 직접 다운로드
 - 외부 매니페스트 가져오기
 
----
+______________________________________________________________________
 
 ## action
 
@@ -241,10 +231,11 @@ apps:
 **Action Types**: `apply`, `delete`, `create`, `replace`, `patch`
 
 **사용 사례**:
+
 - 네임스페이스 생성 후 RBAC 적용
 - 리소스 생성/삭제 순서 제어
 
----
+______________________________________________________________________
 
 ## exec
 
@@ -260,15 +251,15 @@ apps:
       - ./scripts/validate-cluster.sh
 ```
 
-> ⚠️ **보안 경고**: 로컬 머신에서 임의 명령어 실행.
-> `SBKUBE_ALLOW_EXEC=false`로 비활성화 가능.
+> ⚠️ **보안 경고**: 로컬 머신에서 임의 명령어 실행. `SBKUBE_ALLOW_EXEC=false`로 비활성화 가능.
 
 **사용 사례**:
+
 - 클러스터 상태 검증
 - 배포 후 헬스체크
 - 외부 시스템 연동 스크립트
 
----
+______________________________________________________________________
 
 ## kustomize
 
@@ -284,7 +275,7 @@ apps:
 
 **Workflow**: `build` 단계에서 `kustomize build` → `deploy` 단계에서 `kubectl apply`
 
----
+______________________________________________________________________
 
 ## noop
 
@@ -301,11 +292,12 @@ apps:
 ```
 
 **사용 사례**:
+
 - 수동 작업 기록
 - 배포 순서 내 placeholder
 - depends_on 체인의 분기점
 
----
+______________________________________________________________________
 
 ## hook
 
@@ -338,30 +330,25 @@ apps:
 ```
 
 **사용 사례**:
+
 - Helm 배포 후 CRD 인스턴스 생성
 - 의존성 기반 후처리 (cert-manager → issuer)
 - 복잡한 검증 로직
 
 > 상세 Hook 가이드: [hooks-guide.md](hooks-guide.md)
 
----
+______________________________________________________________________
 
 ## Common Fields
 
 모든 앱 타입이 공유하는 필드:
 
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `type` | enum | (필수) | 앱 타입 |
-| `enabled` | bool | `true` | 활성화 여부 |
-| `depends_on` | list | `[]` | 앱 간 의존성 |
-| `namespace` | string | settings 상속 | 앱별 네임스페이스 |
-| `notes` | string | null | 설명/메모 |
-| `labels` | dict | `{}` | 커스텀 라벨 |
-| `annotations` | dict | `{}` | 커스텀 어노테이션 |
-| `hooks` | object | null | 앱별 훅 |
+| Field | Type | Default | Description | |-------|------|---------|-------------| | `type` | enum | (필수) | 앱 타입 | |
+`enabled` | bool | `true` | 활성화 여부 | | `depends_on` | list | `[]` | 앱 간 의존성 | | `namespace` | string | settings 상속 | 앱별
+네임스페이스 | | `notes` | string | null | 설명/메모 | | `labels` | dict | `{}` | 커스텀 라벨 | | `annotations` | dict | `{}` | 커스텀
+어노테이션 | | `hooks` | object | null | 앱별 훅 |
 
----
+______________________________________________________________________
 
 ## Dependency Management
 
@@ -387,11 +374,12 @@ apps:
 ```
 
 **규칙**:
+
 - `depends_on`은 **배포 순서만** 보장
 - 순환 의존성은 검증 오류
 - `enabled: false`인 앱에 의존 시 경고
 
----
+______________________________________________________________________
 
 ## Related Documentation
 
@@ -400,8 +388,6 @@ apps:
 - **Commands**: [commands.md](commands.md)
 - **Architecture**: [ARCHITECTURE.md](../../ARCHITECTURE.md)
 
----
+______________________________________________________________________
 
-**Document Version**: 3.0
-**Last Updated**: 2026-02-25
-**SBKube Version**: 0.11.0
+**Document Version**: 3.0 **Last Updated**: 2026-02-25 **SBKube Version**: 0.11.0

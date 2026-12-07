@@ -2,26 +2,25 @@
 
 AI navigation hub for SBKube project. **Always load this file first.**
 
----
+______________________________________________________________________
 
 ## Quick Navigation
 
-| Query | Primary → Secondary |
-|-------|---------------------|
-| **What/Why** | [PRODUCT.md](PRODUCT.md) → [docs/00-product/](docs/00-product/) |
-| **How/Implementation** | [ARCHITECTURE.md](ARCHITECTURE.md) → [docs/10-modules/sbkube/](docs/10-modules/sbkube/) |
-| Architecture | [ARCHITECTURE.md](ARCHITECTURE.md) → [docs/10-modules/sbkube/ARCHITECTURE.md](docs/10-modules/sbkube/ARCHITECTURE.md) |
-| Commands | [docs/02-features/commands.md](docs/02-features/commands.md) → `make help` |
-| Config schema | [docs/03-configuration/config-schema.md](docs/03-configuration/config-schema.md) |
-| Migration | [docs/03-configuration/migration-guide.md](docs/03-configuration/migration-guide.md) |
-| Testing | [docs/04-development/testing.md](docs/04-development/testing.md) |
-| Troubleshooting | [docs/07-troubleshooting/README.md](docs/07-troubleshooting/README.md) |
-| Dev setup | [docs/04-development/README.md](docs/04-development/README.md) |
-| External AI ref | [USAGE.md](USAGE.md) + `--format llm` |
+| Query | Primary → Secondary | |-------|---------------------| | **What/Why** | [PRODUCT.md](PRODUCT.md) →
+[docs/00-product/](docs/00-product/) | | **How/Implementation** | [ARCHITECTURE.md](ARCHITECTURE.md) →
+[docs/10-modules/sbkube/](docs/10-modules/sbkube/) | | Architecture | [ARCHITECTURE.md](ARCHITECTURE.md) →
+[docs/10-modules/sbkube/ARCHITECTURE.md](docs/10-modules/sbkube/ARCHITECTURE.md) | | Commands |
+[docs/02-features/commands.md](docs/02-features/commands.md) → `make help` | | Config schema |
+[docs/03-configuration/config-schema.md](docs/03-configuration/config-schema.md) | | Migration |
+[docs/03-configuration/migration-guide.md](docs/03-configuration/migration-guide.md) | | Testing |
+[docs/04-development/testing.md](docs/04-development/testing.md) | | Troubleshooting |
+[docs/07-troubleshooting/README.md](docs/07-troubleshooting/README.md) | | Dev setup |
+[docs/04-development/README.md](docs/04-development/README.md) | | External AI ref | [USAGE.md](USAGE.md) +
+`--format llm` |
 
 **SSOT**: PRODUCT.md (무엇을/왜) + ARCHITECTURE.md (어떻게) → 하위 문서는 상세화만
 
----
+______________________________________________________________________
 
 ## 1. Essential Project Info
 
@@ -43,7 +42,7 @@ tests/              # unit/, integration/, e2e/, performance/
 docs/               # Product-First: 00-product/ > 04-development/ > 10-modules/
 ```
 
----
+______________________________________________________________________
 
 ## 2. Development Environment
 
@@ -89,7 +88,7 @@ pytest tests/ -m integration
 - Contents: `charts/`, `repos/`, `build/`, `rendered/`
 - Git: never commit (`.gitignore`)
 
----
+______________________________________________________________________
 
 ## 3. Architecture Patterns
 
@@ -116,17 +115,18 @@ apps:
 
 ### Key Models
 
-| File | Models |
-|------|--------|
-| `sbkube/models/unified_config_model.py` | `UnifiedConfig`, `UnifiedSettings`, `PhaseReference` |
-| `sbkube/models/config_model.py` | `SBKubeConfig`, `AppConfig` |
-| `sbkube/models/sources_model.py` | `SourceScheme`, `HelmRepoScheme` |
+| File | Models | |------|--------| | `sbkube/models/unified_config_model.py` | `UnifiedConfig`, `UnifiedSettings`,
+`PhaseReference` | | `sbkube/models/config_model.py` | `SBKubeConfig`, `AppConfig` | | `sbkube/models/sources_model.py`
+| `SourceScheme`, `HelmRepoScheme` |
 
 **Pydantic `extra="forbid"`**: 모든 모델은 불명확한 필드 거부 → 정확한 필드명 사용 필수
 
 ### Command Pattern
 
-Every entry point is a Click command; some delegate to helper classes (`ApplyCommand`, `ValidateCommand`, `Workspace*Command`) that do not inherit a base class. Only `init` inherits `BaseCommand` (alias of `EnhancedBaseCommand`, `sbkube/utils/base_command.py`), which provides:
+Every entry point is a Click command; some delegate to helper classes (`ApplyCommand`, `ValidateCommand`,
+`Workspace*Command`) that do not inherit a base class. Only `init` inherits `BaseCommand` (alias of
+`EnhancedBaseCommand`, `sbkube/utils/base_command.py`), which provides:
+
 - `self.formatter` → `OutputFormatter` (human/llm/json/yaml)
 - `self.hook_executor` → `HookExecutor`
 - `self.config_manager` → `ConfigManager`
@@ -158,30 +158,31 @@ sbkube apply --log-level debug -v    # ❌ Error: cannot use together
 SbkubeError → ConfigValidationError | CliToolNotFoundError | HelmExecutionError
 ```
 
----
+______________________________________________________________________
 
 ## 4. AI Agent Guidelines
 
 ### Starting Work
 
 1. **PRODUCT.md** → what/why overview
-2. **ARCHITECTURE.md** → how/implementation
-3. **Source code** → specific implementation
+1. **ARCHITECTURE.md** → how/implementation
+1. **Source code** → specific implementation
 
 ### Code Change Checklist
 
 1. `make test-quick` - run unit tests
-2. `make check` - type check
-3. Update docs if behavior changed
-4. Pydantic model changes → update tests + JSON schema
+1. `make check` - type check
+1. Update docs if behavior changed
+1. Pydantic model changes → update tests + JSON schema
 
 ### New Feature
 
-1. Define a Click command in `sbkube/commands/`; inherit `EnhancedBaseCommand` only if you want its helpers (formatter, hooks, config loading), as `init.py` does
-2. Use the global `--format` option / OutputFormatter for output
-3. Register in `cli.py` + `SbkubeGroup.COMMAND_CATEGORIES`
-4. Write tests (success + error cases)
-5. Document in `docs/02-features/commands.md`
+1. Define a Click command in `sbkube/commands/`; inherit `EnhancedBaseCommand` only if you want its helpers (formatter,
+   hooks, config loading), as `init.py` does
+1. Use the global `--format` option / OutputFormatter for output
+1. Register in `cli.py` + `SbkubeGroup.COMMAND_CATEGORIES`
+1. Write tests (success + error cases)
+1. Document in `docs/02-features/commands.md`
 
 ### Test Patterns
 
@@ -209,21 +210,16 @@ chart: grafana/grafana    # ✅ correct
 - **자동 테스트 갱신**: 코드 수정 시 관련 테스트도 함께 수정
 - **Python 문법**: indent/syntax 오류 절대 금지
 
----
+______________________________________________________________________
 
 ## 5. Critical Rules
 
-| Rule | Requirement |
-|------|-------------|
-| Package manager | `uv` only (no `pip`, no `requirements.txt`) |
-| Python version | 3.14+ strict |
-| Temp files | `tmp/` or `tmp/scripts/` only |
-| Build artifacts | `build/`, `tmp/bin/`, `dist/` only |
-| Push workflow | Follow global worktree, push, integration, and cleanup policy |
-| Auto-commit | ✅ allowed |
-| Docs language | AI context: English / User-facing: Korean |
+| Rule | Requirement | |------|-------------| | Package manager | `uv` only (no `pip`, no `requirements.txt`) | | Python
+version | 3.14+ strict | | Temp files | `tmp/` or `tmp/scripts/` only | | Build artifacts | `build/`, `tmp/bin/`,
+`dist/` only | | Push workflow | Follow global worktree, push, integration, and cleanup policy | | Auto-commit | ✅
+allowed | | Docs language | AI context: English / User-facing: Korean |
 
----
+______________________________________________________________________
 
 ## 6. Recent Lessons (2025-01)
 
@@ -233,7 +229,7 @@ chart: grafana/grafana    # ✅ correct
 - `get_error_suggestions()`: returns default guide (not None) as fallback
 - Config format: unified `sbkube.yaml` (v0.10.0+) replaces legacy files
 
----
+______________________________________________________________________
 
 ## 7. Version
 

@@ -1,6 +1,6 @@
 # Code quality and linting targets
 
-.PHONY: check lint lint-check lint-fix lint-strict lint-strict-fix
+.PHONY: check check-syntax lint lint-check lint-fix lint-strict lint-strict-fix
 
 LINT_DIRS = sbkube tests
 LINT_DIRS_SECURITY = sbkube
@@ -15,13 +15,14 @@ UNSAFE_FLAG = $(if $(UNSAFE_FIXES),--unsafe-fixes,)
 # - Python 문법 체크: compileall로 패키지 전체의 syntax error 검출
 # - mypy: 기본 타입 검사 (엄격하지 않음)
 # - 용도: 코드 수정 후 빠른 검증, CI 사전 체크
-check:
-	@echo "🔍 Quick syntax and type check..."
-	@echo "✓ Checking Python syntax..."
-	@uv run python -m compileall -q $(LINT_DIRS_CORE)
+check: check-syntax
 	@echo "✓ Running mypy..."
 	@uv run mypy $(LINT_DIRS_CORE) --ignore-missing-imports --no-error-summary $(EXCLUDE_DIRS)
 	@echo "✅ Quick check completed!"
+
+check-syntax:
+	@echo "✓ Checking Python syntax..."
+	@uv run python -m compileall -q $(LINT_DIRS_CORE)
 
 # lint-check: 검사만 (자동 수정 없음)
 # - ruff check --output-format=concise: 진단을 `file:line:col: CODE msg` 로 낸다 (실제 수정 없음)
@@ -31,7 +32,7 @@ check:
 # - mypy: 타입 검사
 # - bandit: 보안 취약점 검사 (medium 레벨)
 # - mdformat: 마크다운 포맷팅 체크 (check 모드)
-lint-check:
+lint-check: check-syntax
 	@echo "Running lint checks only (no auto-fix)..."
 	@echo "Running ruff check..."
 	uv run ruff check $(LINT_DIRS) --output-format=concise $(EXCLUDE_DIRS)

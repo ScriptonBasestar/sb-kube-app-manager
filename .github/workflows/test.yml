@@ -100,15 +100,8 @@ jobs:
         uv venv --python 3.14
         uv sync --frozen --group dev
 
-    - name: Run ruff
-      run: |
-        source .venv/bin/activate
-        ruff check sbkube tests
-
-    - name: Run mypy
-      run: |
-        source .venv/bin/activate
-        mypy sbkube
+    - name: Run static verification
+      run: make lint-check
 
   validate-examples:
     runs-on: ubuntu-latest

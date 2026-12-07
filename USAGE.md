@@ -375,27 +375,38 @@ ______________________________________________________________________
 
 ### Essential Commands
 
-| Command | Purpose | Example | |---------|---------|---------| | `apply` | Complete workflow | `sbkube apply` | |
-`validate` | Check configuration | `sbkube validate` | | `status` | Check deployment status | `sbkube status --managed`
-| | `history` | View deployment history | `sbkube history` | | `check-updates` | Check chart updates |
-`sbkube check-updates` |
+| Command         | Purpose                 | Example                   |
+| --------------- | ----------------------- | ------------------------- |
+| `apply`         | Complete workflow       | `sbkube apply`            |
+| `validate`      | Check configuration     | `sbkube validate`         |
+| `status`        | Check deployment status | `sbkube status --managed` |
+| `history`       | View deployment history | `sbkube history`          |
+| `check-updates` | Check chart updates     | `sbkube check-updates`    |
 
 ### Utility Commands
 
-| Command | Purpose | Example | |---------|---------|---------| | `init` | Initialize project |
-`sbkube init --template basic` | | `doctor` | System diagnostics | `sbkube doctor --detailed` | | `version` | Show
-version | `sbkube version` |
+| Command   | Purpose            | Example                        |
+| --------- | ------------------ | ------------------------------ |
+| `init`    | Initialize project | `sbkube init --template basic` |
+| `doctor`  | System diagnostics | `sbkube doctor --detailed`     |
+| `version` | Show version       | `sbkube version`               |
 
 ### Management Commands
 
-| Command | Purpose | Example | |---------|---------|---------| | `upgrade` | Upgrade releases | `sbkube upgrade` | |
-`delete` | Remove deployments | `sbkube delete --dry-run` | | `rollback` | Revert to previous | `sbkube rollback <id>` |
+| Command    | Purpose            | Example                   |
+| ---------- | ------------------ | ------------------------- |
+| `upgrade`  | Upgrade releases   | `sbkube upgrade`          |
+| `delete`   | Remove deployments | `sbkube delete --dry-run` |
+| `rollback` | Revert to previous | `sbkube rollback <id>`    |
 
 ### Advanced Commands
 
-| Command | Purpose | Example | |---------|---------|---------| | `prepare` | Download sources |
-`sbkube prepare --force` | | `build` | Customize apps | `sbkube build --app nginx` | | `template` | Render manifests |
-`sbkube template --output-dir /tmp` | | `deploy` | Apply to cluster | `sbkube deploy --dry-run` |
+| Command    | Purpose          | Example                             |
+| ---------- | ---------------- | ----------------------------------- |
+| `prepare`  | Download sources | `sbkube prepare --force`            |
+| `build`    | Customize apps   | `sbkube build --app nginx`          |
+| `template` | Render manifests | `sbkube template --output-dir /tmp` |
+| `deploy`   | Apply to cluster | `sbkube deploy --dry-run`           |
 
 ______________________________________________________________________
 

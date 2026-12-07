@@ -1,6 +1,10 @@
-______________________________________________________________________
-
-## type: API Reference audience: End User topics: [configuration, schema, sbkube-yaml, unified-config] llm_priority: high last_updated: 2026-02-25
+---
+type: API Reference
+audience: End User
+topics: [configuration, schema, sbkube-yaml, unified-config]
+llm_priority: high
+last_updated: 2026-02-25
+---
 
 # 📋 SBKube Configuration Schema (v0.11.0)
 
@@ -68,16 +72,25 @@ ______________________________________________________________________
 
 ### UnifiedSettings
 
-| Field | Type | Default | Description | |-------|------|---------|-------------| | `kubeconfig` | string | null |
-kubeconfig 파일 경로 | | `kubeconfig_context` | string | null | Kubernetes context | | `namespace` | string | `"default"` |
-기본 네임스페이스 | | `timeout` | int | `600` | 배포 타임아웃 (초, 1-7200) | | `on_failure` | string | `"stop"` | 실패 정책: `stop`,
-`continue`, `rollback` | | `rollback_scope` | string | `"app"` | 롤백 범위: `app`, `phase`, `all` | | `execution_order` |
-string | `"apps_first"` | 실행 순서: `apps_first`, `phases_first` | | `parallel` | bool | `false` | Phase 병렬 실행 | |
-`parallel_apps` | bool | `false` | Phase 내 앱 병렬 실행 | | `max_workers` | int | `4` | 최대 병렬 워커 (1-32) | |
-`helm_label_injection` | bool | `true` | Helm 라벨 자동 주입 | | `incompatible_charts` | list | `[]` | 라벨 주입 제외 차트 | |
-`force_label_injection` | list | `[]` | 라벨 주입 강제 차트 | | `cleanup_metadata` | bool | `true` | 서버 관리 메타데이터 자동 제거 | |
-`helm_repos` | dict | `{}` | Helm 저장소 | | `oci_registries` | dict | `{}` | OCI 레지스트리 | | `git_repos` | dict | `{}` | Git
-저장소 |
+| Field                   | Type   | Default        | Description                               |
+| ----------------------- | ------ | -------------- | ----------------------------------------- |
+| `kubeconfig`            | string | null           | kubeconfig 파일 경로                      |
+| `kubeconfig_context`    | string | null           | Kubernetes context                        |
+| `namespace`             | string | `"default"`    | 기본 네임스페이스                         |
+| `timeout`               | int    | `600`          | 배포 타임아웃 (초, 1-7200)                |
+| `on_failure`            | string | `"stop"`       | 실패 정책: `stop`, `continue`, `rollback` |
+| `rollback_scope`        | string | `"app"`        | 롤백 범위: `app`, `phase`, `all`          |
+| `execution_order`       | string | `"apps_first"` | 실행 순서: `apps_first`, `phases_first`   |
+| `parallel`              | bool   | `false`        | Phase 병렬 실행                           |
+| `parallel_apps`         | bool   | `false`        | Phase 내 앱 병렬 실행                     |
+| `max_workers`           | int    | `4`            | 최대 병렬 워커 (1-32)                     |
+| `helm_label_injection`  | bool   | `true`         | Helm 라벨 자동 주입                       |
+| `incompatible_charts`   | list   | `[]`           | 라벨 주입 제외 차트                       |
+| `force_label_injection` | list   | `[]`           | 라벨 주입 강제 차트                       |
+| `cleanup_metadata`      | bool   | `true`         | 서버 관리 메타데이터 자동 제거            |
+| `helm_repos`            | dict   | `{}`           | Helm 저장소                               |
+| `oci_registries`        | dict   | `{}`           | OCI 레지스트리                            |
+| `git_repos`             | dict   | `{}`           | Git 저장소                                |
 
 ### on_failure 옵션
 
@@ -217,8 +230,11 @@ apps:
 
 **chart 필드 형식:**
 
-| 형식 | 타입 | 예시 | |------|------|------| | `repo/chart` | 원격 | `grafana/grafana` | | `./path` | 로컬 (상대) |
-`./charts/my-app` | | `/path` | 로컬 (절대) | `/opt/charts/app` |
+| 형식         | 타입        | 예시              |
+| ------------ | ----------- | ----------------- |
+| `repo/chart` | 원격        | `grafana/grafana` |
+| `./path`     | 로컬 (상대) | `./charts/my-app` |
+| `/path`      | 로컬 (절대) | `/opt/charts/app` |
 
 **Overrides 시스템** (build 단계에서 적용):
 
@@ -372,9 +388,13 @@ phases:
 
 ### Phase 옵션
 
-| Field | Type | Required | Description | |-------|------|----------|-------------| | `description` | string | No |
-Phase 설명 | | `source` | string | No\* | 외부 sbkube.yaml 경로 | | `apps` | dict | No\* | 인라인 앱 정의 | | `depends_on` | list |
-No | Phase 의존성 | | `settings` | object | No | Phase 설정 오버라이드 |
+| Field         | Type   | Required | Description           |
+| ------------- | ------ | -------- | --------------------- |
+| `description` | string | No       | Phase 설명            |
+| `source`      | string | No\*     | 외부 sbkube.yaml 경로 |
+| `apps`        | dict   | No\*     | 인라인 앱 정의        |
+| `depends_on`  | list   | No       | Phase 의존성          |
+| `settings`    | object | No       | Phase 설정 오버라이드 |
 
 \* `source` 또는 `apps` 중 하나 필수.
 
@@ -449,11 +469,14 @@ deploy_gate:
   mode: off
 ```
 
-| 필드 | 위치 | 설명 | |------|------|------| | `command` | 전역만 | 게이트 명령. 셸 없이 `shlex`로 나눠 실행한다. 최종 `mode`가 `off`가 아니면 필수 | |
-`mode` | 전역 필수, 개별 선택 | `enforce`: 실패 시 거부 / `warn`: 경고 후 진행 / `off`: 게이트 없음. 개별 파일은 이 값만 둘 수 있다 | | `precedence` | 전역만
-| 전역과 개별 `mode`가 다를 때의 규칙 | | `allow_override` | 전역만 | `asymmetric`에서 개별 파일의 완화를 허용 | | `timeout` | 전역만 | 게이트 명령의 제한
-시간(초, 0보다 큰 수). 생략하면 제한 없음. 만료 시 `enforce`는 거부(fail closed), `warn`은 경고 후 계속 | | `agent_grant.ttl` | 전역만 | 있으면 사람이
-`sbkube gate grant --pid`로 에이전트 세션에 게이트 통과를 허용할 수 있다. 기간 `<n>m`/`<n>h`/`<n>d` 또는 `unlimited`(세션 프로세스가 끝날 때까지) |
+| 필드              | 위치                 | 설명                                                                                                                                                            |
+| ----------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command`         | 전역만               | 게이트 명령. 셸 없이 `shlex`로 나눠 실행한다. 최종 `mode`가 `off`가 아니면 필수                                                                                 |
+| `mode`            | 전역 필수, 개별 선택 | `enforce`: 실패 시 거부 / `warn`: 경고 후 진행 / `off`: 게이트 없음. 개별 파일은 이 값만 둘 수 있다                                                             |
+| `precedence`      | 전역만               | 전역과 개별 `mode`가 다를 때의 규칙                                                                                                                             |
+| `allow_override`  | 전역만               | `asymmetric`에서 개별 파일의 완화를 허용                                                                                                                        |
+| `timeout`         | 전역만               | 게이트 명령의 제한 시간(초, 0보다 큰 수). 생략하면 제한 없음. 만료 시 `enforce`는 거부(fail closed), `warn`은 경고 후 계속                                      |
+| `agent_grant.ttl` | 전역만               | 있으면 사람이 `sbkube gate grant --pid`로 에이전트 세션에 게이트 통과를 허용할 수 있다. 기간 `<n>m`/`<n>h`/`<n>d` 또는 `unlimited`(세션 프로세스가 끝날 때까지) |
 
 파일 찾기:
 
@@ -475,8 +498,11 @@ deploy_gate:
 
 우선순위(강화 = `off` → `warn` → `enforce`). 어느 규칙이든 전역과 개별이 어긋나면 두 파일 경로와 값, 적용 결과를 경고로 찍고 실행한다.
 
-| `precedence` | 개별이 강화 | 개별이 완화 | |--------------|-------------|-------------| | `asymmetric` (기본) | 개별 |
-`allow_override: true`일 때만 개별, 아니면 전역 | | `individual` | 개별 | 개별 | | `global` | 개별 | 전역 |
+| `precedence`        | 개별이 강화 | 개별이 완화                                     |
+| ------------------- | ----------- | ----------------------------------------------- |
+| `asymmetric` (기본) | 개별        | `allow_override: true`일 때만 개별, 아니면 전역 |
+| `individual`        | 개별        | 개별                                            |
+| `global`            | 개별        | 전역                                            |
 
 게이트 명령 호출:
 
@@ -495,13 +521,15 @@ deploy_gate:
 않는다. resolved에서는 이 변수에 최대 32KiB의 JSON을 전달한다. 상속된 `SBKUBE_GATE_*` 값은 제거하고 현재 호출의 값으로 구성하므로 이전 명령의 JSON을 재사용하지 않는다. 기존
 operation 인자와 작업 디렉터리는 유지한다.
 
-| 필드 | 의미 | | --- | --- | | `schema`, `operation`, `target`, `config_file` | 스키마·작업·해석된 실행 디렉터리/설정 경로. symlink의 실제 원본
-식별값은 `inputs`에 별도로 묶음 | | `kubeconfig`, `context` | 실제 해석된 그룹 대상. kubeconfig 내용은 전달하지 않음 | | `apps` | 선택된 순서, 앱
-이름·타입·enabled·실제 namespace와 context. Helm/YAML의 앱별 context override와 action별 namespace도 표시 | | `config_model_sha256`,
-`sources_model_sha256`, `inputs` | 같은 메모리 모델과 설정·values·kubeconfig 등 입력 파일의 해시. 원문 설정·비밀값은 전달하지 않음 | | `prune_apps`,
-`global_hooks`, `apps[].opaque_effects` | 삭제 후보·hook 등 추가 효과의 존재. 임의 스크립트의 실제 효과를 증명하는 필드가 아님 | | `inputs_complete`,
-`incomplete_reasons` | 누락 입력·미해석 values·추적하지 못한 `_parent` 참조가 있으면 불완전함을 명시 | | `artifacts`, `authority` | 현재 각각
-`not-attested`, `none`. 렌더 결과·게시 image의 검증이나 배포 승인을 뜻하지 않음 |
+| 필드                                                    | 의미                                                                                                                      |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `schema`, `operation`, `target`, `config_file`          | 스키마·작업·해석된 실행 디렉터리/설정 경로. symlink의 실제 원본 식별값은 `inputs`에 별도로 묶음                           |
+| `kubeconfig`, `context`                                 | 실제 해석된 그룹 대상. kubeconfig 내용은 전달하지 않음                                                                    |
+| `apps`                                                  | 선택된 순서, 앱 이름·타입·enabled·실제 namespace와 context. Helm/YAML의 앱별 context override와 action별 namespace도 표시 |
+| `config_model_sha256`, `sources_model_sha256`, `inputs` | 같은 메모리 모델과 설정·values·kubeconfig 등 입력 파일의 해시. 원문 설정·비밀값은 전달하지 않음                           |
+| `prune_apps`, `global_hooks`, `apps[].opaque_effects`   | 삭제 후보·hook 등 추가 효과의 존재. 임의 스크립트의 실제 효과를 증명하는 필드가 아님                                      |
+| `inputs_complete`, `incomplete_reasons`                 | 누락 입력·미해석 values·추적하지 못한 `_parent` 참조가 있으면 불완전함을 명시                                             |
+| `artifacts`, `authority`                                | 현재 각각 `not-attested`, `none`. 렌더 결과·게시 image의 검증이나 배포 승인을 뜻하지 않음                                 |
 
 실행은 판정에 사용한 같은 config/sources 객체와 앱 선택을 소비한다. hook과 실행 경계에서 모델·파일 변경을 확인하고, 중첩 deploy는 부모 apply의 실제 대상·선택 앱과 대조한다. 게이트가
 없거나 `off`·`warn`이거나 dry-run이면 새 입력 capture/판정을 추가하지 않는다. 기존에 사람이 대화식으로 요청해 기록까지 성공한 일회성 skip은 해당 호출 안에서만 유지하고 다시 게이트를
@@ -551,17 +579,19 @@ settings:
       token_ttl: 1h
 ```
 
-| Field | Type | Default | Description | |-------|------|---------|-------------| | `access.auto_profile` | bool |
-`true` | 변경 명령은 deployer, status는 readonly 자동 선택. 누락·만료·CLI 충돌 시 중단 | | `access.admin.ssh_host` | string | null | 노드 전용
-관리자 SSH alias 또는 `user@host`. 없으면 기존 로컬 관리자 kubectl 사용 | | `access.admin.expected_hostname` | string | null | SSH 노드에서
-반환해야 하는 정확한 hostname. `ssh_host`와 함께 지정 | | `access.namespace` | string | `"agent-access"` | ServiceAccount를 두는 네임스페이스 |
-| `access.token_dir` | string | `"~/.kube/agent-access"` | 토큰 파일 디렉토리 | | `access.readonly.service_account` | string |
-`"agent-readonly"` | 에이전트용 ServiceAccount | | `access.readonly.kubeconfig` | string | null | 에이전트 kubeconfig 경로 | |
-`access.readonly.extra_rules` | list | `[]` | 추가 읽기 규칙: `apiGroups`, `resources`, `verbs`(필수, 1개 이상), `resourceNames`,
-`nonResourceURLs`. `resources`와 `nonResourceURLs` 중 정확히 하나만 지정하고, 빈 문자열 항목은 거부 | | `access.deployer.service_account` |
-string | `"sbkube-deployer"` | 배포용 ServiceAccount | | `access.deployer.kubeconfig` | string | null | 배포 kubeconfig 경로 |
-| `access.deployer.token_ttl` | string | `"1h"` | 발급 토큰 수명. `30m`, `1h`, `1h30m` 같은 Go 형식. 단위는 `h`·`m`·`s` 순서로 한
-번씩만(`1h1h` 거부), 최소 `10m`(TokenRequest `expirationSeconds` ≥ 600) |
+| Field                             | Type   | Default                  | Description                                                                                                                                                                             |
+| --------------------------------- | ------ | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `access.auto_profile`             | bool   | `true`                   | 변경 명령은 deployer, status는 readonly 자동 선택. 누락·만료·CLI 충돌 시 중단                                                                                                           |
+| `access.admin.ssh_host`           | string | null                     | 노드 전용 관리자 SSH alias 또는 `user@host`. 없으면 기존 로컬 관리자 kubectl 사용                                                                                                       |
+| `access.admin.expected_hostname`  | string | null                     | SSH 노드에서 반환해야 하는 정확한 hostname. `ssh_host`와 함께 지정                                                                                                                      |
+| `access.namespace`                | string | `"agent-access"`         | ServiceAccount를 두는 네임스페이스                                                                                                                                                      |
+| `access.token_dir`                | string | `"~/.kube/agent-access"` | 토큰 파일 디렉토리                                                                                                                                                                      |
+| `access.readonly.service_account` | string | `"agent-readonly"`       | 에이전트용 ServiceAccount                                                                                                                                                               |
+| `access.readonly.kubeconfig`      | string | null                     | 에이전트 kubeconfig 경로                                                                                                                                                                |
+| `access.readonly.extra_rules`     | list   | `[]`                     | 추가 읽기 규칙: `apiGroups`, `resources`, `verbs`(필수, 1개 이상), `resourceNames`, `nonResourceURLs`. `resources`와 `nonResourceURLs` 중 정확히 하나만 지정하고, 빈 문자열 항목은 거부 |
+| `access.deployer.service_account` | string | `"sbkube-deployer"`      | 배포용 ServiceAccount                                                                                                                                                                   |
+| `access.deployer.kubeconfig`      | string | null                     | 배포 kubeconfig 경로                                                                                                                                                                    |
+| `access.deployer.token_ttl`       | string | `"1h"`                   | 발급 토큰 수명. `30m`, `1h`, `1h30m` 같은 Go 형식. 단위는 `h`·`m`·`s` 순서로 한 번씩만(`1h1h` 거부), 최소 `10m`(TokenRequest `expirationSeconds` ≥ 600)                                 |
 
 - 모든 모델은 `extra="forbid"`라 알 수 없는 필드는 거부된다.
 - 노드 실행은 `access.admin: {ssh_host: operator@node-lan, expected_hostname: node1}`로 설정한다. 두 필드는 함께 지정하며 옵션·공백·셸 문법은 허용하지

@@ -6,17 +6,18 @@ ______________________________________________________________________
 
 ## Quick Navigation
 
-| Query | Primary → Secondary | |-------|---------------------| | **What/Why** | [PRODUCT.md](PRODUCT.md) →
-[docs/00-product/](docs/00-product/) | | **How/Implementation** | [ARCHITECTURE.md](ARCHITECTURE.md) →
-[docs/10-modules/sbkube/](docs/10-modules/sbkube/) | | Architecture | [ARCHITECTURE.md](ARCHITECTURE.md) →
-[docs/10-modules/sbkube/ARCHITECTURE.md](docs/10-modules/sbkube/ARCHITECTURE.md) | | Commands |
-[docs/02-features/commands.md](docs/02-features/commands.md) → `make help` | | Config schema |
-[docs/03-configuration/config-schema.md](docs/03-configuration/config-schema.md) | | Migration |
-[docs/03-configuration/migration-guide.md](docs/03-configuration/migration-guide.md) | | Testing |
-[docs/04-development/testing.md](docs/04-development/testing.md) | | Troubleshooting |
-[docs/07-troubleshooting/README.md](docs/07-troubleshooting/README.md) | | Dev setup |
-[docs/04-development/README.md](docs/04-development/README.md) | | External AI ref | [USAGE.md](USAGE.md) +
-`--format llm` |
+| Query                  | Primary → Secondary                                                                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **What/Why**           | [PRODUCT.md](PRODUCT.md) → [docs/00-product/](docs/00-product/)                                                       |
+| **How/Implementation** | [ARCHITECTURE.md](ARCHITECTURE.md) → [docs/10-modules/sbkube/](docs/10-modules/sbkube/)                               |
+| Architecture           | [ARCHITECTURE.md](ARCHITECTURE.md) → [docs/10-modules/sbkube/ARCHITECTURE.md](docs/10-modules/sbkube/ARCHITECTURE.md) |
+| Commands               | [docs/02-features/commands.md](docs/02-features/commands.md) → `make help`                                            |
+| Config schema          | [docs/03-configuration/config-schema.md](docs/03-configuration/config-schema.md)                                      |
+| Migration              | [docs/03-configuration/migration-guide.md](docs/03-configuration/migration-guide.md)                                  |
+| Testing                | [docs/04-development/testing.md](docs/04-development/testing.md)                                                      |
+| Troubleshooting        | [docs/07-troubleshooting/README.md](docs/07-troubleshooting/README.md)                                                |
+| Dev setup              | [docs/04-development/README.md](docs/04-development/README.md)                                                        |
+| External AI ref        | [USAGE.md](USAGE.md) + `--format llm`                                                                                 |
 
 **SSOT**: PRODUCT.md (무엇을/왜) + ARCHITECTURE.md (어떻게) → 하위 문서는 상세화만
 
@@ -115,9 +116,11 @@ apps:
 
 ### Key Models
 
-| File | Models | |------|--------| | `sbkube/models/unified_config_model.py` | `UnifiedConfig`, `UnifiedSettings`,
-`PhaseReference` | | `sbkube/models/config_model.py` | `SBKubeConfig`, `AppConfig` | | `sbkube/models/sources_model.py`
-| `SourceScheme`, `HelmRepoScheme` |
+| File                                    | Models                                               |
+| --------------------------------------- | ---------------------------------------------------- |
+| `sbkube/models/unified_config_model.py` | `UnifiedConfig`, `UnifiedSettings`, `PhaseReference` |
+| `sbkube/models/config_model.py`         | `SBKubeConfig`, `AppConfig`                          |
+| `sbkube/models/sources_model.py`        | `SourceScheme`, `HelmRepoScheme`                     |
 
 **Pydantic `extra="forbid"`**: 모든 모델은 불명확한 필드 거부 → 정확한 필드명 사용 필수
 
@@ -214,10 +217,15 @@ ______________________________________________________________________
 
 ## 5. Critical Rules
 
-| Rule | Requirement | |------|-------------| | Package manager | `uv` only (no `pip`, no `requirements.txt`) | | Python
-version | 3.14+ strict | | Temp files | `tmp/` or `tmp/scripts/` only | | Build artifacts | `build/`, `tmp/bin/`,
-`dist/` only | | Push workflow | Follow global worktree, push, integration, and cleanup policy | | Auto-commit | ✅
-allowed | | Docs language | AI context: English / User-facing: Korean |
+| Rule            | Requirement                                                   |
+| --------------- | ------------------------------------------------------------- |
+| Package manager | `uv` only (no `pip`, no `requirements.txt`)                   |
+| Python version  | 3.14+ strict                                                  |
+| Temp files      | `tmp/` or `tmp/scripts/` only                                 |
+| Build artifacts | `build/`, `tmp/bin/`, `dist/` only                            |
+| Push workflow   | Follow global worktree, push, integration, and cleanup policy |
+| Auto-commit     | ✅ allowed                                                    |
+| Docs language   | AI context: English / User-facing: Korean                     |
 
 ______________________________________________________________________
 

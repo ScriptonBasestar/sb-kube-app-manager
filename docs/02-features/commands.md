@@ -1,6 +1,10 @@
-______________________________________________________________________
-
-## type: API Reference audience: End User topics: [cli, commands, reference] llm_priority: high last_updated: 2026-02-25
+---
+type: API Reference
+audience: End User
+topics: [cli, commands, reference]
+llm_priority: high
+last_updated: 2026-02-25
+---
 
 # ⌨️ SBKube Commands Reference
 
@@ -39,9 +43,13 @@ ID가 기록돼 있으면 함께 대조합니다. 이 명령은 파일에 기록
 
 모든 명령어에 사용 가능한 옵션:
 
-| Option | Description | Default | |--------|-------------|---------| | `--format` | 출력 형식: `human`, `llm`, `json`,
-`yaml` | `human` | | `--verbose` / `-v` | 상세 로깅 | `false` | | `--kubeconfig` | kubeconfig 경로 | 설정 파일 값 | | `--context` |
-kubectl 컨텍스트 | 설정 파일 값 | | `--help` / `-h` | 도움말 | - |
+| Option             | Description                               | Default      |
+| ------------------ | ----------------------------------------- | ------------ |
+| `--format`         | 출력 형식: `human`, `llm`, `json`, `yaml` | `human`      |
+| `--verbose` / `-v` | 상세 로깅                                 | `false`      |
+| `--kubeconfig`     | kubeconfig 경로                           | 설정 파일 값 |
+| `--context`        | kubectl 컨텍스트                          | 설정 파일 값 |
+| `--help` / `-h`    | 도움말                                    | -            |
 
 ### 워크스페이스 설정 상속
 
@@ -371,9 +379,12 @@ kubeconfig를 쓴다. 읽기 전용·deployer kubeconfig 경로와 context, HTTP
 루트 `settings.access.auto_profile`의 기본값은 `true`다. 설정이 없거나 `false`이면 기존 CLI·설정의 kubeconfig 해석을 유지한다. 켜져 있으면 다음 자격증명을 선택하고,
 누락·만료 시 관리자 파일로 돌아가지 않는다.
 
-| 명령 | 선택 | | --- | --- | | `apply`, `deploy`, `delete`, `upgrade` | deployer (`--dry-run`도 동일) | | `rollback` | 기록된 앱
-디렉토리의 설정에서 deployer 선택 후 기록된 클러스터와 대조 | | `status` | readonly; unified 설정으로 조회하고 관리자 모드와 분리된 캐시 사용 | | `history`,
-`rollback --list` | 로컬 기록만 조회하므로 프로파일 토큰을 요구하지 않음 |
+| 명령                                   | 선택                                                                  |
+| -------------------------------------- | --------------------------------------------------------------------- |
+| `apply`, `deploy`, `delete`, `upgrade` | deployer (`--dry-run`도 동일)                                         |
+| `rollback`                             | 기록된 앱 디렉토리의 설정에서 deployer 선택 후 기록된 클러스터와 대조 |
+| `status`                               | readonly; unified 설정으로 조회하고 관리자 모드와 분리된 캐시 사용    |
+| `history`, `rollback --list`           | 로컬 기록만 조회하므로 프로파일 토큰을 요구하지 않음                  |
 
 - `.sbkube-workspace`는 설정 탐색의 경계이며 앵커만 정의할 수도 있다. 대상 파일에서 이 경계까지의 실제 `sbkube.yaml`/`sbkube.yml` 상위 문서 중 가장 바깥 문서가 해당
   클러스터 설정의 소유자다. 따라서 infra-ops처럼 저장소 루트에는 앵커만 있고 환경별 `ph4_kube/sbkube.yaml`이 있는 구조도 지원한다. 표식이 없으면 기존 `TARGET`·`-f` 해석

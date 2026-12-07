@@ -67,12 +67,17 @@ breaking changes that require configuration migration.
 
 ### Version History
 
-| Version | Release Date | Major Changes | |---------|--------------|---------------| | v0.11.0 | 2026-02-25 | Unified
-apply workflow for multi-phase deployments | | v0.10.0 | 2025-02-04 | Unified config (sbkube.yaml), recursive executor,
-rollback_scope | | v0.9.0 | 2025-01-20 | Early multi-phase deployment support | | v0.7.1 | 2025-01-06 | Cluster global
-values, helm_label_injection, error handling | | v0.7.0 | 2025-01-03 | LLM output integration | | v0.6.1 | 2025-01-03 |
-Enhanced error handling | | v0.6.0 | 2024-12-15 | State management, helm format | | v0.5.0 | 2024-11-01 | Working
-directory consolidation | | v0.4.x | 2024-09-01 | Initial stable release |
+| Version | Release Date | Major Changes                                                    |
+| ------- | ------------ | ---------------------------------------------------------------- |
+| v0.11.0 | 2026-02-25   | Unified apply workflow for multi-phase deployments               |
+| v0.10.0 | 2025-02-04   | Unified config (sbkube.yaml), recursive executor, rollback_scope |
+| v0.9.0  | 2025-01-20   | Early multi-phase deployment support                             |
+| v0.7.1  | 2025-01-06   | Cluster global values, helm_label_injection, error handling      |
+| v0.7.0  | 2025-01-03   | LLM output integration                                           |
+| v0.6.1  | 2025-01-03   | Enhanced error handling                                          |
+| v0.6.0  | 2024-12-15   | State management, helm format                                    |
+| v0.5.0  | 2024-11-01   | Working directory consolidation                                  |
+| v0.4.x  | 2024-09-01   | Initial stable release                                           |
 
 ______________________________________________________________________
 
@@ -222,9 +227,13 @@ mv legacy-phase.yaml legacy-backup/
 
 #### Configuration Mapping
 
-| Legacy Format | Unified Format | |---------------|----------------| | `sources.yaml` | `settings:` section | |
-`config.yaml` | `apps:` section | | `legacy-phase.yaml` | `metadata:` + `phases:` sections | | `helm_repos:` (list) |
-`settings.helm_repos:` (dict) | | `repos:` | `settings.helm_repos:` |
+| Legacy Format        | Unified Format                   |
+| -------------------- | -------------------------------- |
+| `sources.yaml`       | `settings:` section              |
+| `config.yaml`        | `apps:` section                  |
+| `legacy-phase.yaml`  | `metadata:` + `phases:` sections |
+| `helm_repos:` (list) | `settings.helm_repos:` (dict)    |
+| `repos:`             | `settings.helm_repos:`           |
 
 #### New Features in v0.10.0
 

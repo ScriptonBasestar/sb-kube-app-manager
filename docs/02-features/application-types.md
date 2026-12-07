@@ -1,6 +1,10 @@
-______________________________________________________________________
-
-## type: API Reference audience: End User topics: [app-types, helm, yaml, git, http, action, exec, kustomize, noop, hook] llm_priority: high last_updated: 2026-02-25
+---
+type: API Reference
+audience: End User
+topics: [app-types, helm, yaml, git, http, action, exec, kustomize, noop, hook]
+llm_priority: high
+last_updated: 2026-02-25
+---
 
 # 📦 SBKube Application Types
 
@@ -19,11 +23,17 @@ ______________________________________________________________________
 
 ## App Type Summary
 
-| Type | 용도 | prepare | build | deploy | |------|------|---------|-------|--------| | `helm` | Helm 차트 배포 | ✅ pull chart
-| ✅ overrides/removes | ✅ helm upgrade --install | | `yaml` | YAML 매니페스트 적용 | - | - | ✅ kubectl apply | | `git` | Git 리포
-클론 | ✅ git clone | - | - | | `http` | HTTP 파일 다운로드 | ✅ download | - | - | | `action` | kubectl apply/delete | - | - | ✅
-action 실행 | | `exec` | 커맨드 실행 | - | - | ✅ 셸 명령어 | | `kustomize` | Kustomize 빌드 | - | ✅ kustomize build | ✅ kubectl apply
-| | `noop` | 아무것도 안 함 | - | - | - | | `hook` | HookApp (커스텀 훅) | - | - | ✅ hook 실행 |
+| Type        | 용도                 | prepare       | build                | deploy                    |
+| ----------- | -------------------- | ------------- | -------------------- | ------------------------- |
+| `helm`      | Helm 차트 배포       | ✅ pull chart | ✅ overrides/removes | ✅ helm upgrade --install |
+| `yaml`      | YAML 매니페스트 적용 | -             | -                    | ✅ kubectl apply          |
+| `git`       | Git 리포 클론        | ✅ git clone  | -                    | -                         |
+| `http`      | HTTP 파일 다운로드   | ✅ download   | -                    | -                         |
+| `action`    | kubectl apply/delete | -             | -                    | ✅ action 실행            |
+| `exec`      | 커맨드 실행          | -             | -                    | ✅ 셸 명령어              |
+| `kustomize` | Kustomize 빌드       | -             | ✅ kustomize build   | ✅ kubectl apply          |
+| `noop`      | 아무것도 안 함       | -             | -                    | -                         |
+| `hook`      | HookApp (커스텀 훅)  | -             | -                    | ✅ hook 실행              |
 
 ______________________________________________________________________
 
@@ -33,8 +43,11 @@ Helm 차트를 pull/build/deploy 합니다. 가장 많이 사용되는 타입입
 
 ### Chart 형식
 
-| chart 값 | 타입 | 예시 | |----------|------|------| | `repo/chart` | 원격 (Remote) | `grafana/grafana` | | `./path` | 로컬
-(상대경로) | `./charts/my-app` | | `/path` | 로컬 (절대경로) | `/opt/charts/app` |
+| chart 값     | 타입            | 예시              |
+| ------------ | --------------- | ----------------- |
+| `repo/chart` | 원격 (Remote)   | `grafana/grafana` |
+| `./path`     | 로컬 (상대경로) | `./charts/my-app` |
+| `/path`      | 로컬 (절대경로) | `/opt/charts/app` |
 
 ### 설정
 
@@ -343,10 +356,16 @@ ______________________________________________________________________
 
 모든 앱 타입이 공유하는 필드:
 
-| Field | Type | Default | Description | |-------|------|---------|-------------| | `type` | enum | (필수) | 앱 타입 | |
-`enabled` | bool | `true` | 활성화 여부 | | `depends_on` | list | `[]` | 앱 간 의존성 | | `namespace` | string | settings 상속 | 앱별
-네임스페이스 | | `notes` | string | null | 설명/메모 | | `labels` | dict | `{}` | 커스텀 라벨 | | `annotations` | dict | `{}` | 커스텀
-어노테이션 | | `hooks` | object | null | 앱별 훅 |
+| Field         | Type   | Default       | Description       |
+| ------------- | ------ | ------------- | ----------------- |
+| `type`        | enum   | (필수)        | 앱 타입           |
+| `enabled`     | bool   | `true`        | 활성화 여부       |
+| `depends_on`  | list   | `[]`          | 앱 간 의존성      |
+| `namespace`   | string | settings 상속 | 앱별 네임스페이스 |
+| `notes`       | string | null          | 설명/메모         |
+| `labels`      | dict   | `{}`          | 커스텀 라벨       |
+| `annotations` | dict   | `{}`          | 커스텀 어노테이션 |
+| `hooks`       | object | null          | 앱별 훅           |
 
 ______________________________________________________________________
 

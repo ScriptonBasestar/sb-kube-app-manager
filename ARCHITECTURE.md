@@ -76,10 +76,14 @@ ______________________________________________________________________
 
 ## Design Patterns
 
-| Pattern | Implementation | | -------------- | ------------------------------------------------ | | **Command** | Click
-commands (only `init` inherits `BaseCommand`) | | **Strategy** | `OutputFormatter` — multi-format output | |
-**Observer** | Hook system — pre/post workflow events | | **Repository** | `ConfigManager` — configuration access | |
-**Retry** | Exponential backoff with jitter | | **Hexagonal** | Clean separation: domain ↔ infrastructure |
+| Pattern        | Implementation                                      |
+| -------------- | --------------------------------------------------- |
+| **Command**    | Click commands (only `init` inherits `BaseCommand`) |
+| **Strategy**   | `OutputFormatter` — multi-format output             |
+| **Observer**   | Hook system — pre/post workflow events              |
+| **Repository** | `ConfigManager` — configuration access              |
+| **Retry**      | Exponential backoff with jitter                     |
+| **Hexagonal**  | Clean separation: domain ↔ infrastructure           |
 
 ## Exception Hierarchy
 

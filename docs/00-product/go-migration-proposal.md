@@ -1,6 +1,10 @@
-______________________________________________________________________
-
-## type: Proposal Document audience: Developer, Product Manager topics: [migration, golang, architecture, vision] llm_priority: medium last_updated: 2026-03-24
+---
+type: Proposal Document
+audience: Developer, Product Manager
+topics: [migration, golang, architecture, vision]
+llm_priority: medium
+last_updated: 2026-03-24
+---
 
 # SBKube Go(Golang) 전환 제안서
 
@@ -93,12 +97,14 @@ ______________________________________________________________________
 
 Python의 강력한 라이브러리들을 Go 생태계의 표준 도구들로 대체합니다.
 
-| 분류 | Python (현재) | Go (대안) | 비고 | | ------------------ | ------------- | ------------------------------------------- |
------------------------------------- | | **CLI 프레임워크** | `Click` | `spf13/cobra` | K8s 표준 CLI 프레임워크 | | **설정 파싱** |
-`PyYAML` | `spf13/viper` | 다양한 포맷 및 환경변수 바인딩 | | **데이터 검증** | `Pydantic` | `go-playground/validator` | 구조체
-태그(`struct tags`) 기반 검증 | | **콘솔 UI** | `Rich` | `pterm/pterm` 또는 `charmbracelet/lipgloss` | 화려한 색상, 진행률 바, 테이블 출력 | |
-**DB / 상태 관리** | `SQLAlchemy` | `gorm.io/gorm` 또는 `entgo.io/ent` | SQLite 드라이버 연동 배포 이력 관리 | | **Git 조작** | `subprocess`
-| `go-git/go-git` | 메모리 내 Git Clone/Pull 처리 |
+| 분류               | Python (현재) | Go (대안)                                   | 비고                                 |
+| ------------------ | ------------- | ------------------------------------------- | ------------------------------------ |
+| **CLI 프레임워크** | `Click`       | `spf13/cobra`                               | K8s 표준 CLI 프레임워크              |
+| **설정 파싱**      | `PyYAML`      | `spf13/viper`                               | 다양한 포맷 및 환경변수 바인딩       |
+| **데이터 검증**    | `Pydantic`    | `go-playground/validator`                   | 구조체 태그(`struct tags`) 기반 검증 |
+| **콘솔 UI**        | `Rich`        | `pterm/pterm` 또는 `charmbracelet/lipgloss` | 화려한 색상, 진행률 바, 테이블 출력  |
+| **DB / 상태 관리** | `SQLAlchemy`  | `gorm.io/gorm` 또는 `entgo.io/ent`          | SQLite 드라이버 연동 배포 이력 관리  |
+| **Git 조작**       | `subprocess`  | `go-git/go-git`                             | 메모리 내 Git Clone/Pull 처리        |
 
 ______________________________________________________________________
 

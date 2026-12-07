@@ -229,8 +229,16 @@ SBKube is built with modern Python tooling, focusing on reliability, type safety
 
 All dependencies use permissive licenses compatible with SBKube's MIT license:
 
-| Package | License | |---------|---------| | click | BSD-3-Clause | | pyyaml | MIT | | pydantic | MIT | | rich | MIT |
-| sqlalchemy | MIT | | requests | Apache-2.0 | | gitpython | BSD-3-Clause | | jinja2 | BSD-3-Clause |
+| Package    | License      |
+| ---------- | ------------ |
+| click      | BSD-3-Clause |
+| pyyaml     | MIT          |
+| pydantic   | MIT          |
+| rich       | MIT          |
+| sqlalchemy | MIT          |
+| requests   | Apache-2.0   |
+| gitpython  | BSD-3-Clause |
+| jinja2     | BSD-3-Clause |
 
 ## Dependency Troubleshooting
 

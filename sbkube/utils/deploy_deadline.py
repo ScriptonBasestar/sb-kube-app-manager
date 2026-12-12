@@ -35,6 +35,13 @@ def deploy_deadline_scope(callback):
             effective = min(current, requested)
         else:
             effective = current if current is not None else requested
+        # The outer deploy gate may already hold this exact deadline. Reuse
+        # that scope without resetting or extending it in the command body.
+        if current is not None and effective == current:
+            check_deploy_deadline()
+            result = callback(*args, **kwargs)
+            check_deploy_deadline()
+            return result
         token = _deadline.set(effective)
         try:
             check_deploy_deadline()

@@ -63,7 +63,7 @@ import click
 
 from sbkube.exceptions import SbkubeError
 from sbkube.utils.datetime_utils import utc_now
-from sbkube.utils.deploy_deadline import budgeted_run
+from sbkube.utils.deploy_deadline import budgeted_run, deploy_deadline_scope
 from sbkube.utils.deploy_gate_config import (
     GATE_FILE_NAME,
     DeployGateFile,
@@ -549,7 +549,9 @@ def gate_callback(
 
     gated.__sbkube_deploy_gate__ = True  # type: ignore[attr-defined]
     gated.__wrapped__ = callback  # type: ignore[attr-defined]
-    return gated
+    # Click has parsed and validated deploy's --deadline before its callback.
+    # Scope the preflight gate and its callback with that same budget.
+    return deploy_deadline_scope(gated) if command_name == "deploy" else gated
 
 
 def install_gate(command: click.Command, *, operation_name: str | None = None) -> None:

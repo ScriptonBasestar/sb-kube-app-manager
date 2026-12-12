@@ -95,3 +95,81 @@ def test_deadline_removes_generated_yaml(tmp_path, kind):
                 )
     assert created
     assert all(not path.exists() for path in created)
+
+
+def test_cli_preflight_and_deploy_share_one_parsed_deadline(monkeypatch):
+    import click
+    from click.testing import CliRunner
+
+    from sbkube.utils import deploy_gate
+
+    now = [10.0]
+    monkeypatch.setattr("sbkube.utils.deploy_deadline.time.monotonic", lambda: now[0])
+    calls = []
+
+    def subprocess_run(*args, **kwargs):
+        calls.append(kwargs["timeout"])
+        now[0] += 2.0
+        return subprocess.CompletedProcess(args[0], 0)
+
+    def gate(_name, _kwargs, _reason):
+        budgeted_run(["gate"], timeout=60)
+
+    monkeypatch.setattr("sbkube.utils.deploy_deadline.subprocess.run", subprocess_run)
+    monkeypatch.setattr(deploy_gate, "run_gate", gate)
+
+    @click.command(name="deploy")
+    @click.option("--deadline", type=click.IntRange(min=1), default=None)
+    @deploy_deadline_scope
+    def command(deadline):
+        budgeted_run(["body"], timeout=60)
+
+    deploy_gate.install_gate(command)
+    result = CliRunner().invoke(command, ["--deadline", "5"])
+    assert result.exit_code == 0, result.output
+    assert calls == [5.0, 3.0]
+    now[0] = 20.0
+    check_deploy_deadline()
+
+
+def test_preflight_deadline_failure_stops_callback_and_restores_scope(monkeypatch):
+    import click
+    from click.testing import CliRunner
+
+    from sbkube.utils import deploy_gate
+
+    called = []
+    monkeypatch.setattr("sbkube.utils.deploy_deadline.time.monotonic", lambda: 10.0)
+    monkeypatch.setattr(
+        "sbkube.utils.deploy_deadline.subprocess.run",
+        lambda *args, **kwargs: (_ for _ in ()).throw(subprocess.TimeoutExpired("gate", 1)),
+    )
+    monkeypatch.setattr(
+        deploy_gate, "run_gate", lambda *_args: budgeted_run(["gate"], timeout=60)
+    )
+
+    @click.command(name="deploy")
+    @click.option("--deadline", type=click.IntRange(min=1), default=None)
+    def command(deadline):
+        called.append(deadline)
+
+    deploy_gate.install_gate(command)
+    result = CliRunner().invoke(command, ["--deadline", "1"])
+    assert result.exit_code != 0
+    assert "outcome may be uncertain" in result.output
+    assert not called
+    monkeypatch.setattr("sbkube.utils.deploy_deadline.time.monotonic", lambda: 100.0)
+    check_deploy_deadline()
+
+
+def test_other_gated_commands_do_not_acquire_deploy_deadline(monkeypatch):
+    from sbkube.utils import deploy_gate
+
+    monkeypatch.setattr(
+        "sbkube.utils.deploy_deadline.time.monotonic",
+        lambda: (_ for _ in ()).throw(AssertionError("unexpected deadline")),
+    )
+    monkeypatch.setattr(deploy_gate, "run_gate", lambda *_args: None)
+    called = []
+    deploy_gate.gate_callback("apply", lambda **kwargs: called.append(kwargs))(target="local")
+    assert called == [{"target": "local"}]

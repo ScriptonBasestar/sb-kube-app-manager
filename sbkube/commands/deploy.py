@@ -507,135 +507,134 @@ def deploy_helm_app(
 
     # Build the command
     helm_result = helm_builder.build()
-    cmd = list(helm_result.command)  # Copy to allow modifications
+    try:
+        cmd = list(helm_result.command)  # Copy to allow modifications
 
-    _update_progress("Checking namespace")
+        _update_progress("Checking namespace")
 
-    if namespace:
-        # Ensure namespace exists unless helm will create it
-        namespace_missing = False
-        check_cmd = ["kubectl", "get", "namespace", namespace]
-        check_cmd = apply_cluster_config_to_command(check_cmd, kubeconfig, context)
-        check_return_code, _, _ = _run_helm_command(check_cmd, helm_deadline)
+        if namespace:
+            # Ensure namespace exists unless helm will create it
+            namespace_missing = False
+            check_cmd = ["kubectl", "get", "namespace", namespace]
+            check_cmd = apply_cluster_config_to_command(check_cmd, kubeconfig, context)
+            check_return_code, _, _ = _run_helm_command(check_cmd, helm_deadline)
 
-        if check_return_code != 0:
-            namespace_missing = True
+            if check_return_code != 0:
+                namespace_missing = True
 
-        if namespace_missing and not app.create_namespace:
-            if dry_run:
-                if not progress_tracker:
-                    console.print(
-                        f"[yellow]⚠️ Namespace '{namespace}' is missing (dry-run: skipping creation)[/yellow]"
-                    )
-            else:
-                if progress_tracker:
-                    progress_tracker.console_print(
-                        f"[yellow]  Creating namespace '{namespace}'...[/yellow]"
-                    )
+            if namespace_missing and not app.create_namespace:
+                if dry_run:
+                    if not progress_tracker:
+                        console.print(
+                            f"[yellow]⚠️ Namespace '{namespace}' is missing (dry-run: skipping creation)[/yellow]"
+                        )
                 else:
-                    _info_print(console,
-                        f"[yellow]ℹ️  Namespace '{namespace}' not found. Creating...[/yellow]"
+                    if progress_tracker:
+                        progress_tracker.console_print(
+                            f"[yellow]  Creating namespace '{namespace}'...[/yellow]"
+                        )
+                    else:
+                        _info_print(console,
+                            f"[yellow]ℹ️  Namespace '{namespace}' not found. Creating...[/yellow]"
+                        )
+                    create_cmd = ["kubectl", "create", "namespace", namespace]
+                    create_cmd = apply_cluster_config_to_command(
+                        create_cmd, kubeconfig, context
                     )
-                create_cmd = ["kubectl", "create", "namespace", namespace]
-                create_cmd = apply_cluster_config_to_command(
-                    create_cmd, kubeconfig, context
-                )
-                create_return_code, _, create_stderr = _run_helm_command(create_cmd, helm_deadline)
-                if create_return_code != 0:
-                    output.print_error(
-                        f"Failed to create namespace '{namespace}'", error=create_stderr
-                    )
-                    helm_result.cleanup()
-                    return False
+                    create_return_code, _, create_stderr = _run_helm_command(create_cmd, helm_deadline)
+                    if create_return_code != 0:
+                        output.print_error(
+                            f"Failed to create namespace '{namespace}'", error=create_stderr
+                        )
+                        return False
 
-    if cluster_global_values:
-        _verbose_print(console, "  [dim]Applying cluster global values...[/dim]")
+        if cluster_global_values:
+            _verbose_print(console, "  [dim]Applying cluster global values...[/dim]")
 
-    # Phase 2: Inject sbkube labels and annotations
-    # Extract app-group from app_config_dir path
-    app_group = extract_app_group_from_name(app_config_dir.name)
-    if not app_group:
-        # Try parent directory (for nested apps)
-        app_group = extract_app_group_from_name(app_config_dir.parent.name)
+        # Phase 2: Inject sbkube labels and annotations
+        # Extract app-group from app_config_dir path
+        app_group = extract_app_group_from_name(app_config_dir.name)
+        if not app_group:
+            # Try parent directory (for nested apps)
+            app_group = extract_app_group_from_name(app_config_dir.parent.name)
 
-    # Check chart compatibility and determine effective label injection setting
-    effective_label_injection = app.helm_label_injection
-    chart_name = app.chart
+        # Check chart compatibility and determine effective label injection setting
+        effective_label_injection = app.helm_label_injection
+        chart_name = app.chart
 
-    # Auto-disable for known incompatible charts (unless user explicitly set it or forced)
-    if effective_label_injection and chart_name:
-        if not is_chart_label_injection_compatible(
-            chart_name,
-            extra_incompatible=incompatible_charts,
-            force_compatible=force_label_injection,
-        ):
-            recommendation = get_label_injection_recommendation(
+        # Auto-disable for known incompatible charts (unless user explicitly set it or forced)
+        if effective_label_injection and chart_name:
+            if not is_chart_label_injection_compatible(
                 chart_name,
                 extra_incompatible=incompatible_charts,
                 force_compatible=force_label_injection,
-            )
-            if recommendation:
-                for line in recommendation.split("\n"):
-                    _verbose_print(console, f"  [yellow]{line}[/yellow]")
-            effective_label_injection = False
+            ):
+                recommendation = get_label_injection_recommendation(
+                    chart_name,
+                    extra_incompatible=incompatible_charts,
+                    force_compatible=force_label_injection,
+                )
+                if recommendation:
+                    for line in recommendation.split("\n"):
+                        _verbose_print(console, f"  [yellow]{line}[/yellow]")
+                effective_label_injection = False
 
-    # Check if automatic label injection is enabled
-    if effective_label_injection:
-        if app_group:
-            # Build labels
-            labels = build_sbkube_labels(
-                app_name=app_name,
-                app_group=app_group,
-                deployment_id=deployment_id,
-            )
-            label_args = build_helm_set_labels(labels)
-            cmd.extend(label_args)
-            _verbose_print(console, f"  [dim]Injecting labels: app-group={app_group}[/dim]")
+        # Check if automatic label injection is enabled
+        if effective_label_injection:
+            if app_group:
+                # Build labels
+                labels = build_sbkube_labels(
+                    app_name=app_name,
+                    app_group=app_group,
+                    deployment_id=deployment_id,
+                )
+                label_args = build_helm_set_labels(labels)
+                cmd.extend(label_args)
+                _verbose_print(console, f"  [dim]Injecting labels: app-group={app_group}[/dim]")
 
-            # Build annotations
-            annotations = build_sbkube_annotations(
-                deployment_id=deployment_id,
-                operator=operator,
-            )
-            annotation_args = build_helm_set_annotations(annotations)
-            cmd.extend(annotation_args)
+                # Build annotations
+                annotations = build_sbkube_annotations(
+                    deployment_id=deployment_id,
+                    operator=operator,
+                )
+                annotation_args = build_helm_set_annotations(annotations)
+                cmd.extend(annotation_args)
+            else:
+                _verbose_print(console,
+                    f"  [yellow]⚠️ Could not detect app-group from path: {app_config_dir}[/yellow]"
+                )
+                _verbose_print(console,
+                    "  [dim]Labels will not be injected (use app_XXX_category naming)[/dim]"
+                )
         else:
-            _verbose_print(console,
-                f"  [yellow]⚠️ Could not detect app-group from path: {app_config_dir}[/yellow]"
-            )
-            _verbose_print(console,
-                "  [dim]Labels will not be injected (use app_XXX_category naming)[/dim]"
-            )
-    else:
-        if not chart_name or is_chart_label_injection_compatible(
-            chart_name,
-            extra_incompatible=incompatible_charts,
-            force_compatible=force_label_injection,
-        ):
-            # User explicitly disabled, not auto-disabled
-            _verbose_print(console,
-                "  [dim]Label injection disabled (helm_label_injection: false)[/dim]"
-            )
-        if app_group:
-            _verbose_print(console,
-                f"  [dim]App tracking will use State DB and name pattern (app-group={app_group})[/dim]"
-            )
+            if not chart_name or is_chart_label_injection_compatible(
+                chart_name,
+                extra_incompatible=incompatible_charts,
+                force_compatible=force_label_injection,
+            ):
+                # User explicitly disabled, not auto-disabled
+                _verbose_print(console,
+                    "  [dim]Label injection disabled (helm_label_injection: false)[/dim]"
+                )
+            if app_group:
+                _verbose_print(console,
+                    f"  [dim]App tracking will use State DB and name pattern (app-group={app_group})[/dim]"
+                )
 
-    if dry_run:
-        cmd.append("--dry-run")
-        output.print("[yellow]🔍 Dry-run mode enabled[/yellow]", level="warning")
+        if dry_run:
+            cmd.append("--dry-run")
+            output.print("[yellow]🔍 Dry-run mode enabled[/yellow]", level="warning")
 
-    # Apply cluster configuration
-    cmd = apply_cluster_config_to_command(cmd, kubeconfig, context)
+        # Apply cluster configuration
+        cmd = apply_cluster_config_to_command(cmd, kubeconfig, context)
 
-    # 명령어 출력
-    if not progress_tracker:
-        _verbose_print(console, f"  Command: {' '.join(cmd)}")
+        # 명령어 출력
+        if not progress_tracker:
+            _verbose_print(console, f"  Command: {' '.join(cmd)}")
 
-    # 실행
-    _update_progress("Installing/Upgrading Helm release")
+        # 실행
+        _update_progress("Installing/Upgrading Helm release")
 
-    try:
         return_code, stdout, stderr = _run_helm_command(cmd, helm_deadline, timeout=300)
 
         if return_code != 0:

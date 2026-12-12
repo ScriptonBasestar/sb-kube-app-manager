@@ -129,7 +129,14 @@ sbkube template -f sbkube.yaml --app grafana --output-dir rendered/
 ```bash
 sbkube deploy [TARGET]
 sbkube deploy -f sbkube.yaml --app grafana --dry-run
+sbkube deploy -f sbkube.yaml --app grafana --helm-deadline 180
 ```
+
+`--helm-deadline`은 명령 시작부터 여러 Helm 앱의 namespace 조회·생성 및
+Helm 실행에 공통으로 적용하는 시간 예산이다. 남은 시간이 없거나 해당 명령이
+시간 초과되면 배포를 실패로 종료한다. Helm 실행의 기존 300초 상한도 유지한다.
+훅, 게이트, 연결 검사와 다른 앱 타입을 중단하지 않으므로 전체 배포 완료 시간의
+상한은 아니다. 시간 초과 시 클러스터 변경 결과는 불확실하므로 재시도 전 확인한다.
 
 ______________________________________________________________________
 

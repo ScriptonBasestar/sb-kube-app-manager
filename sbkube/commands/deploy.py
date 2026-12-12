@@ -8,7 +8,9 @@
 - kustomize 타입: kubectl apply -k
 """
 
+import math
 import os
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -305,6 +307,22 @@ def _get_connection_error_reason(stdout: str, stderr: str) -> str | None:
     return None
 
 
+def _run_helm_command(
+    cmd: list[str], deadline: float | None, timeout: int | None = None,
+) -> tuple[int, str, str]:
+    """Apply the same monotonic deadline to each Helm-lane command."""
+    if deadline is None:
+        return run_command(cmd) if timeout is None else run_command(cmd, timeout=timeout)
+    remaining = math.floor(deadline - time.monotonic())
+    if remaining < 1:
+        raise click.ClickException("Helm command deadline expired; deployment outcome may be uncertain")
+    effective = min(remaining, timeout) if timeout is not None else remaining
+    result = run_command(cmd, timeout=effective)
+    if result[0] == -1 and "Timeout expired" in result[2]:
+        raise click.ClickException("Helm command deadline or timeout expired; deployment outcome may be uncertain")
+    return result
+
+
 def deploy_helm_app(
     app_name: str,
     app: HelmApp,
@@ -325,6 +343,7 @@ def deploy_helm_app(
     recorder: DeploymentRecorder | None = None,
     git_apps: dict | None = None,
     git_repos: dict | None = None,
+    helm_deadline: float | None = None,
 ) -> bool:
     """Helm 앱 배포 (install/upgrade).
 
@@ -498,7 +517,7 @@ def deploy_helm_app(
         namespace_missing = False
         check_cmd = ["kubectl", "get", "namespace", namespace]
         check_cmd = apply_cluster_config_to_command(check_cmd, kubeconfig, context)
-        check_return_code, _, _ = run_command(check_cmd)
+        check_return_code, _, _ = _run_helm_command(check_cmd, helm_deadline)
 
         if check_return_code != 0:
             namespace_missing = True
@@ -522,7 +541,7 @@ def deploy_helm_app(
                 create_cmd = apply_cluster_config_to_command(
                     create_cmd, kubeconfig, context
                 )
-                create_return_code, _, create_stderr = run_command(create_cmd)
+                create_return_code, _, create_stderr = _run_helm_command(create_cmd, helm_deadline)
                 if create_return_code != 0:
                     output.print_error(
                         f"Failed to create namespace '{namespace}'", error=create_stderr
@@ -618,7 +637,7 @@ def deploy_helm_app(
     _update_progress("Installing/Upgrading Helm release")
 
     try:
-        return_code, stdout, stderr = run_command(cmd, timeout=300)
+        return_code, stdout, stderr = _run_helm_command(cmd, helm_deadline, timeout=300)
 
         if return_code != 0:
             # Timeout detection
@@ -1369,6 +1388,10 @@ def deploy_hook_app(
     default=False,
     help="Dry-run 모드 (실제 배포하지 않음)",
 )
+@click.option(
+    "--helm-deadline", type=click.IntRange(min=1), default=None,
+    help="Helm 관련 명령의 공통 시간 예산(초). 전체 배포 시간 제한은 아님.",
+)
 @global_options
 @click.pass_context
 def cmd(
@@ -1377,6 +1400,7 @@ def cmd(
     config_file: str | None,
     app_name: str | None,
     dry_run: bool,
+    helm_deadline: int | None = None,
 ) -> None:
     """SBKube deploy 명령어.
 
@@ -1387,6 +1411,8 @@ def cmd(
     - exec 타입: 커스텀 명령어
     - kustomize 타입: kubectl apply -k
     """
+    helm_deadline_at = time.monotonic() + helm_deadline if helm_deadline is not None else None
+
     # Use shared OutputManager from parent command, or create own if standalone
     shared_output = ctx.obj.get("output")
     output_format = ctx.obj.get("format", "human")
@@ -1638,6 +1664,7 @@ def cmd(
                             recorder=recorder,
                             git_apps=group.config.apps,
                             git_repos=group.sources.git_repos if group.sources else {},
+                            helm_deadline=helm_deadline_at,
                         )
                     elif isinstance(app, YamlApp):
                         # apps_config를 딕셔너리로 변환 (Pydantic 모델 → dict)

@@ -8,7 +8,6 @@
 - kustomize 타입: kubectl apply -k
 """
 
-import math
 import os
 import time
 from collections.abc import Callable
@@ -313,8 +312,8 @@ def _run_helm_command(
     """Apply the same monotonic deadline to each Helm-lane command."""
     if deadline is None:
         return run_command(cmd) if timeout is None else run_command(cmd, timeout=timeout)
-    remaining = math.floor(deadline - time.monotonic())
-    if remaining < 1:
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
         raise click.ClickException("Helm command deadline expired; deployment outcome may be uncertain")
     effective = min(remaining, timeout) if timeout is not None else remaining
     result = run_command(cmd, timeout=effective)

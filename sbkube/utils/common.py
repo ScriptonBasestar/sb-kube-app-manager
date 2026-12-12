@@ -155,7 +155,7 @@ def run_command(
     check: bool = False,
     env: dict[str, str] | None = None,
     cwd: str | Path | None = None,
-    timeout: int | None = None,
+    timeout: float | None = None,
     **kwargs,
 ) -> tuple[int, str, str]:
     """명령어를 실행하고 결과를 반환합니다.

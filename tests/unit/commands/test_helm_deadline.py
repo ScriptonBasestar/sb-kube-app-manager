@@ -14,7 +14,7 @@ def test_deadline_caps_remaining_time_and_existing_helm_limit():
             _run_helm_command(["helm", "a"], 400.0, timeout=300)
             _run_helm_command(["helm", "b"], 20.0, timeout=300)
     assert run.call_args_list[0].kwargs["timeout"] == 300
-    assert run.call_args_list[1].kwargs["timeout"] == 4
+    assert run.call_args_list[1].kwargs["timeout"] == pytest.approx(4.8)
 
 
 def test_expired_budget_and_subprocess_timeout_stop_later_commands():

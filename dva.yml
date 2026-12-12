@@ -2,6 +2,21 @@ version: "0.1.0"
 
 ci:
   profiles:
+    dev:
+      description: "SBKube Python 문법, CLI 진입점과 모델 import 구조 검사"
+      admission: &local-admission {mode: when-policy-configured, class: light, priority: interactive, wait_timeout: 3s}
+      timeout: 50s
+      steps: &local-steps
+        - name: package-syntax
+          run: test -f sbkube/__init__.py && uv run --no-project --offline --python 3.14 python -m compileall -q -f -j 1 sbkube
+        - name: structure
+          run: make check-structure
+          depends_on: [package-syntax]
+    commit:
+      description: "로컬 통합 전 문법과 구조 검사. 전체 린트와 커버리지는 full에서 검사"
+      admission: *local-admission
+      timeout: 55s
+      steps: *local-steps
     component-delivery:
       description: Check the sbkube CLI declaration and supplied delivery record offline
       timeout: 2m

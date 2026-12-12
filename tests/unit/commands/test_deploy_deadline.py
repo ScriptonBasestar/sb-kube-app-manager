@@ -57,3 +57,41 @@ def test_expiry_prevents_child_start_and_reports_uncertain_timeout():
         with patch("sbkube.utils.deploy_deadline.subprocess.run", side_effect=subprocess.TimeoutExpired("write", 2)):
             with pytest.raises(DeployDeadlineExceeded, match="outcome may be uncertain"):
                 invoke(deadline=2)
+
+
+@pytest.mark.parametrize("kind", ["yaml", "action"])
+def test_deadline_removes_generated_yaml(tmp_path, kind):
+    from pathlib import Path
+    from tempfile import NamedTemporaryFile
+    from unittest.mock import MagicMock
+
+    from sbkube.commands.deploy import deploy_action_app, deploy_yaml_app
+    from sbkube.models.config_model import ActionApp, ActionSpec, YamlApp
+    from sbkube.utils.output_manager import OutputManager
+
+    (tmp_path / "app.yaml").write_text("apiVersion: v1\nkind: ConfigMap\n")
+    created = []
+
+    def capture_tempfile(*args, **kwargs):
+        file = NamedTemporaryFile(*args, **kwargs)
+        created.append(Path(file.name))
+        return file
+
+    if kind == "yaml":
+        app = YamlApp(manifests=["app.yaml"])
+        deploy = deploy_yaml_app
+    else:
+        app = ActionApp(actions=[ActionSpec(type="apply", path="app.yaml")])
+        deploy = deploy_action_app
+    with patch("tempfile.NamedTemporaryFile", side_effect=capture_tempfile):
+        with patch("sbkube.commands.deploy.run_command", side_effect=DeployDeadlineExceeded):
+            with pytest.raises(DeployDeadlineExceeded):
+                deploy(
+                    app_name="sample",
+                    app=app,
+                    base_dir=tmp_path,
+                    app_config_dir=tmp_path,
+                    output=MagicMock(spec=OutputManager),
+                )
+    assert created
+    assert all(not path.exists() for path in created)

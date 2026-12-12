@@ -906,6 +906,7 @@ def deploy_yaml_app(
         temp_dir = base_dir / ".sbkube" / "temp"
         temp_dir.mkdir(parents=True, exist_ok=True)
 
+        temp_yaml_path = None
         try:
             with tempfile.NamedTemporaryFile(
                 mode="w",
@@ -914,8 +915,8 @@ def deploy_yaml_app(
                 delete=False,
                 encoding="utf-8",
             ) as temp_file:
-                temp_file.write(yaml_content)
                 temp_yaml_path = Path(temp_file.name)
+                temp_file.write(yaml_content)
 
             cmd = ["kubectl", "apply", "-f", str(temp_yaml_path)]
 
@@ -932,14 +933,6 @@ def deploy_yaml_app(
             _info_print(console, f"  Applying: {yaml_file}")
             return_code, stdout, stderr = run_command(cmd)
 
-            # Clean up temporary file
-            try:
-                temp_yaml_path.unlink()
-            except DeployDeadlineExceeded:
-                raise
-            except Exception:
-                pass  # Ignore cleanup errors
-
             if return_code != 0:
                 reason = _get_connection_error_reason(stdout, stderr)
                 if reason:
@@ -952,6 +945,12 @@ def deploy_yaml_app(
         except Exception as e:
             output.print_error(f"Failed to deploy YAML: {yaml_file}", error=str(e))
             return False
+        finally:
+            if temp_yaml_path is not None:
+                try:
+                    temp_yaml_path.unlink()
+                except OSError:
+                    pass  # Preserve the existing cleanup behavior.
 
     output.print_success(f"YAML app deployed: {app_name}")
     return True
@@ -1026,71 +1025,69 @@ def deploy_action_app(
         # Read and inject labels dynamically for local files
         actual_file_path = file_path
         temp_yaml_path = None
-        if not action_path.startswith(("http://", "https://")):
-            try:
-                with open(file_path, encoding="utf-8") as f:
-                    yaml_content = f.read()
+        try:
+            if not action_path.startswith(("http://", "https://")):
+                try:
+                    with open(file_path, encoding="utf-8") as f:
+                        yaml_content = f.read()
 
-                # Inject labels if app-group detected
-                if labels and annotations:
-                    yaml_content = inject_labels_to_yaml(
-                        yaml_content, labels, annotations
+                    # Inject labels if app-group detected
+                    if labels and annotations:
+                        yaml_content = inject_labels_to_yaml(
+                            yaml_content, labels, annotations
+                        )
+
+                    # Create temporary file with injected labels
+                    import tempfile
+
+                    temp_dir = base_dir / ".sbkube" / "temp"
+                    temp_dir.mkdir(parents=True, exist_ok=True)
+
+                    with tempfile.NamedTemporaryFile(
+                        mode="w",
+                        suffix=".yaml",
+                        dir=str(temp_dir),
+                        delete=False,
+                        encoding="utf-8",
+                    ) as temp_file:
+                        temp_yaml_path = Path(temp_file.name)
+                        temp_file.write(yaml_content)
+                        actual_file_path = str(temp_yaml_path)
+                except DeployDeadlineExceeded:
+                    raise
+                except Exception as e:
+                    output.print_error(
+                        f"Failed to process YAML file: {file_path}", error=str(e)
                     )
+                    return False
 
-                # Create temporary file with injected labels
-                import tempfile
+            cmd = ["kubectl", action_type, "-f", actual_file_path]
 
-                temp_dir = base_dir / ".sbkube" / "temp"
-                temp_dir.mkdir(parents=True, exist_ok=True)
+            if action_namespace:
+                cmd.extend(["--namespace", action_namespace])
 
-                with tempfile.NamedTemporaryFile(
-                    mode="w",
-                    suffix=".yaml",
-                    dir=str(temp_dir),
-                    delete=False,
-                    encoding="utf-8",
-                ) as temp_file:
-                    temp_file.write(yaml_content)
-                    temp_yaml_path = Path(temp_file.name)
-                    actual_file_path = str(temp_yaml_path)
-            except DeployDeadlineExceeded:
-                raise
-            except Exception as e:
-                output.print_error(
-                    f"Failed to process YAML file: {file_path}", error=str(e)
-                )
+            if dry_run:
+                cmd.append("--dry-run=client")
+                cmd.append("--validate=false")
+
+            # Apply cluster configuration
+            cmd = apply_cluster_config_to_command(cmd, kubeconfig, context)
+
+            _info_print(console, f"  {action_type.capitalize()}: {action_path}")
+            return_code, stdout, stderr = run_command(cmd)
+
+            if return_code != 0:
+                reason = _get_connection_error_reason(stdout, stderr)
+                if reason:
+                    raise KubernetesConnectionError(reason=reason)
+                output.print_error(f"Failed to {action_type}", error=stderr)
                 return False
-
-        cmd = ["kubectl", action_type, "-f", actual_file_path]
-
-        if action_namespace:
-            cmd.extend(["--namespace", action_namespace])
-
-        if dry_run:
-            cmd.append("--dry-run=client")
-            cmd.append("--validate=false")
-
-        # Apply cluster configuration
-        cmd = apply_cluster_config_to_command(cmd, kubeconfig, context)
-
-        _info_print(console, f"  {action_type.capitalize()}: {action_path}")
-        return_code, stdout, stderr = run_command(cmd)
-
-        # Clean up temporary file if created
-        if temp_yaml_path:
-            try:
-                temp_yaml_path.unlink()
-            except DeployDeadlineExceeded:
-                raise
-            except Exception:
-                pass  # Ignore cleanup errors
-
-        if return_code != 0:
-            reason = _get_connection_error_reason(stdout, stderr)
-            if reason:
-                raise KubernetesConnectionError(reason=reason)
-            output.print_error(f"Failed to {action_type}", error=stderr)
-            return False
+        finally:
+            if temp_yaml_path is not None:
+                try:
+                    temp_yaml_path.unlink()
+                except OSError:
+                    pass  # Preserve the existing cleanup behavior.
 
     output.print_success(f"Action app deployed: {app_name}")
     return True

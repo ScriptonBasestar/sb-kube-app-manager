@@ -19,7 +19,7 @@ SBKube 프로젝트 개발을 위한 환경 설정 및 개발 워크플로우 �
 - `DELIVERY_RECORD`는 `deployment-definer:docs/component-delivery.md`에 따른 JSON 파일이다. 제품과 소스 저장소는 `sb-kube-app-manager`,
   컴포넌트는 `sbkube`, 소스 커밋은 현재 HEAD로 맞춘다. 공개 유통은 `distribution`, 설치 대상까지 관측한 경우는 `managed`로 기록한다.
 
-배포 계약의 `check-consumer-delivery`가 제품 선언과 전달 기록의 일치 여부를 확인한다.
+배포 계약의 `check-application`이 구조 선언을 읽어 CLI 전달 기록 검사를 선택한다.
 산출물 생성, 게시, 설치, 서명 확인은 별도 절차다. 장비별 기록과 로컬 경로는 커밋하지 않는다.
 
 ______________________________________________________________________

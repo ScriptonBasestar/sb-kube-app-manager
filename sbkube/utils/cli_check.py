@@ -8,6 +8,7 @@ from sbkube.exceptions import (
     CliToolNotFoundError,
     KubernetesConnectionError,
 )
+from sbkube.utils.deploy_deadline import DeployDeadlineExceeded, budgeted_run
 from sbkube.utils.logger import logger
 
 
@@ -28,7 +29,7 @@ def check_helm_installed() -> None:
         raise CliToolNotFoundError(msg, "https://helm.sh/docs/intro/install/")
 
     try:
-        result = subprocess.run(
+        result = budgeted_run(
             ["helm", "version"],
             capture_output=True,
             text=True,
@@ -86,7 +87,7 @@ def check_kubectl_installed(
         if kubecontext:
             cmd.extend(["--context", kubecontext])
 
-        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        result = budgeted_run(cmd, capture_output=True, text=True, check=True)
         logger.success(f"kubectl 확인됨: {result.stdout.strip()}")
     except subprocess.CalledProcessError as e:
         logger.error(f"kubectl 실행 실패: {e}")
@@ -108,7 +109,6 @@ def print_helm_connection_help() -> None:
     import json
     import os
     import shutil
-    import subprocess
     from pathlib import Path
 
     home = str(Path.home())
@@ -123,13 +123,15 @@ def print_helm_connection_help() -> None:
         return
     # 1. repo 목록
     try:
-        result = subprocess.run(
+        result = budgeted_run(
             ["helm", "repo", "list", "-o", "json"],
             capture_output=True,
             text=True,
             check=True,
         )
         repos = json.loads(result.stdout)
+    except DeployDeadlineExceeded:
+        raise
     except Exception as e:
         logger.warning("helm이 정상적으로 동작하지 않습니다.")
         logger.error(f"에러: {e}")
@@ -144,6 +146,8 @@ def print_helm_connection_help() -> None:
                 for f in os.listdir(helm_dir)
                 if os.path.isfile(os.path.join(helm_dir, f))
             ]
+    except DeployDeadlineExceeded:
+        raise
     except Exception:
         repo_files = []
     # 3. 안내 메시지
@@ -184,7 +188,7 @@ def check_cluster_connectivity(
         if kubecontext:
             cmd.extend(["--context", kubecontext])
 
-        result = subprocess.run(
+        result = budgeted_run(
             cmd,
             check=False,
             capture_output=True,
@@ -200,6 +204,8 @@ def check_cluster_connectivity(
 
     except subprocess.TimeoutExpired:
         return (False, "Connection timeout")
+    except DeployDeadlineExceeded:
+        raise
     except Exception as e:
         return (False, str(e))
 
@@ -242,7 +248,7 @@ def check_cluster_connectivity_or_exit(
 
 def print_kube_contexts() -> None:
     try:
-        result = subprocess.run(
+        result = budgeted_run(
             ["kubectl", "config", "get-contexts", "-o", "name"],
             capture_output=True,
             text=True,
@@ -251,6 +257,8 @@ def print_kube_contexts() -> None:
         contexts = result.stdout.strip().splitlines()
         for ctx in contexts:
             pass
+    except DeployDeadlineExceeded:
+        raise
     except Exception:
         pass
 
@@ -263,13 +271,15 @@ def print_kube_connection_help() -> None:
     os.path.join(kube_dir, "config")
     # 1. context 목록
     try:
-        result = subprocess.run(
+        result = budgeted_run(
             ["kubectl", "config", "get-contexts", "-o", "name"],
             capture_output=True,
             text=True,
             check=True,
         )
         contexts = result.stdout.strip().splitlines()
+    except DeployDeadlineExceeded:
+        raise
     except Exception:
         contexts = []
     # 2. ~/.kube 디렉토리 내 파일 목록 (config 제외)
@@ -279,6 +289,8 @@ def print_kube_connection_help() -> None:
             for f in os.listdir(kube_dir)
             if os.path.isfile(os.path.join(kube_dir, f)) and f != "config"
         ]
+    except DeployDeadlineExceeded:
+        raise
     except Exception:
         files = []
     # 3. 안내 메시지
@@ -310,7 +322,7 @@ def get_available_contexts(
         if kubeconfig:
             cmd.extend(["--kubeconfig", kubeconfig])
 
-        result = subprocess.run(
+        result = budgeted_run(
             cmd,
             capture_output=True,
             text=True,
@@ -324,6 +336,8 @@ def get_available_contexts(
     except subprocess.CalledProcessError as e:
         error_msg = e.stderr.strip() if e.stderr else str(e)
         return ([], error_msg)
+    except DeployDeadlineExceeded:
+        raise
     except Exception as e:
         return ([], str(e))
 

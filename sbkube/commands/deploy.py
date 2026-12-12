@@ -54,6 +54,11 @@ from sbkube.utils.cluster_config import (
 )
 from sbkube.utils.common import find_sources_file, run_command
 from sbkube.utils.common_options import resolve_command_paths, target_options
+from sbkube.utils.deploy_deadline import (
+    DeployDeadlineExceeded,
+    check_deploy_deadline,
+    deploy_deadline_scope,
+)
 from sbkube.utils.deploy_gate import (
     DeployGateError,
     require_strict_resolved_gate,
@@ -114,10 +119,13 @@ class ResolvedDeployGroup:
 def _run_verified_hook(
     execution: ResolvedExecutionContext | None, callback: Callable[..., Any], **kwargs: Any
 ) -> Any:
+    check_deploy_deadline()
     if execution is not None:
         execution.verify()
     try:
-        return callback(**kwargs)
+        result = callback(**kwargs)
+        check_deploy_deadline()
+        return result
     finally:
         if execution is not None:
             execution.verify()
@@ -186,6 +194,8 @@ def resolve_deploy_group_inputs(
                 output.print(
                     "[cyan]🌐 Loaded cluster global values from sources.yaml[/cyan]", level="info"
                 )
+        except DeployDeadlineExceeded:
+            raise
         except Exception as exc:
             raise ValueError(f"Invalid sources file: {exc}") from exc
 
@@ -223,6 +233,8 @@ def resolve_deploy_group_inputs(
                     parent_ns = parent_data.get("settings", {}).get("namespace")
                     if parent_ns:
                         merged_namespace = parent_ns
+            except DeployDeadlineExceeded:
+                raise
             except Exception:
                 # Preserve deploy's existing namespace inheritance behavior.
                 pass
@@ -234,6 +246,8 @@ def resolve_deploy_group_inputs(
         config_data = raw_data
     try:
         config = SBKubeConfig(**config_data)
+    except DeployDeadlineExceeded:
+        raise
     except Exception as exc:
         raise ValueError(f"Invalid config file: {exc}") from exc
     return sources, cluster_global_values, kubeconfig, context, config, tuple(input_paths)
@@ -853,6 +867,8 @@ def deploy_yaml_app(
                     _verbose_print(console,
                         f"  [dim]Variable expanded: {yaml_file} → {expanded_file}[/dim]"
                     )
+            except DeployDeadlineExceeded:
+                raise
             except Exception as e:
                 output.print_error(
                     f"Failed to expand variable in '{yaml_file}'", error=str(e)
@@ -876,6 +892,8 @@ def deploy_yaml_app(
             # Inject labels if app-group detected
             if labels and annotations:
                 yaml_content = inject_labels_to_yaml(yaml_content, labels, annotations)
+        except DeployDeadlineExceeded:
+            raise
         except Exception as e:
             output.print_error(
                 f"Failed to process YAML file: {yaml_path}", error=str(e)
@@ -917,6 +935,8 @@ def deploy_yaml_app(
             # Clean up temporary file
             try:
                 temp_yaml_path.unlink()
+            except DeployDeadlineExceeded:
+                raise
             except Exception:
                 pass  # Ignore cleanup errors
 
@@ -927,6 +947,8 @@ def deploy_yaml_app(
                 output.print_error("Failed to apply", error=stderr)
                 return False
 
+        except DeployDeadlineExceeded:
+            raise
         except Exception as e:
             output.print_error(f"Failed to deploy YAML: {yaml_file}", error=str(e))
             return False
@@ -1031,6 +1053,8 @@ def deploy_action_app(
                     temp_file.write(yaml_content)
                     temp_yaml_path = Path(temp_file.name)
                     actual_file_path = str(temp_yaml_path)
+            except DeployDeadlineExceeded:
+                raise
             except Exception as e:
                 output.print_error(
                     f"Failed to process YAML file: {file_path}", error=str(e)
@@ -1056,6 +1080,8 @@ def deploy_action_app(
         if temp_yaml_path:
             try:
                 temp_yaml_path.unlink()
+            except DeployDeadlineExceeded:
+                raise
             except Exception:
                 pass  # Ignore cleanup errors
 
@@ -1255,6 +1281,8 @@ def deploy_kustomize_app(
         if temp_yaml_path:
             try:
                 temp_yaml_path.unlink()
+            except DeployDeadlineExceeded:
+                raise
             except Exception:
                 pass  # Ignore cleanup errors
 
@@ -1390,8 +1418,13 @@ def deploy_hook_app(
     "--helm-deadline", type=click.IntRange(min=1), default=None,
     help="Helm 관련 명령의 공통 시간 예산(초). 전체 배포 시간 제한은 아님.",
 )
+@click.option(
+    "--deadline", type=click.IntRange(min=1), default=None,
+    help="deploy 실행의 공통 시간 예산(초).",
+)
 @global_options
 @click.pass_context
+@deploy_deadline_scope
 def cmd(
     ctx: click.Context,
     target: str | None,
@@ -1399,6 +1432,7 @@ def cmd(
     app_name: str | None,
     dry_run: bool,
     helm_deadline: int | None = None,
+    deadline: int | None = None,
 ) -> None:
     """SBKube deploy 명령어.
 
@@ -1467,6 +1501,7 @@ def cmd(
     # 각 앱 그룹 처리
     overall_success = True
     for APP_CONFIG_DIR in app_config_dirs:
+        check_deploy_deadline()
         output.print_section(f"Processing app group: {APP_CONFIG_DIR.name}")
 
         config_file_path = APP_CONFIG_DIR / config_file_name
@@ -1527,6 +1562,7 @@ def cmd(
         if parent_execution is not None and execution is not None:
             parent_execution.verify_child(execution)
         if not dry_run and group.execution is not None:
+            check_deploy_deadline()
             run_resolved_gate(group.execution)
         group.verify()
         require_strict_resolved_gate(group.execution)
@@ -1590,6 +1626,7 @@ def cmd(
             total_count = len(group.selected_apps)
 
             for app_name_iter in group.selected_apps:
+                check_deploy_deadline()
                 app = group.config.apps[app_name_iter]
 
                 if not app.enabled:
@@ -1635,6 +1672,7 @@ def cmd(
                         deployment_failed = True
                         continue
 
+                check_deploy_deadline()
                 group.verify()
                 success = False
 
@@ -1824,6 +1862,7 @@ def cmd(
             if recorder is not None:
                 recorder.finish(failed=deployment_failed)
 
+        check_deploy_deadline()
         # 이 앱 그룹 결과 출력
         output.print_success(
             f"App group '{APP_CONFIG_DIR.name}' deployed: {success_count}/{total_count} apps"
@@ -1833,6 +1872,7 @@ def cmd(
             overall_success = False
 
     # 전체 결과
+    check_deploy_deadline()
     if not overall_success:
         if _is_standalone:
             output.finalize(

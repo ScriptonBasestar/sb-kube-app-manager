@@ -130,7 +130,17 @@ sbkube template -f sbkube.yaml --app grafana --output-dir rendered/
 sbkube deploy [TARGET]
 sbkube deploy -f sbkube.yaml --app grafana --dry-run
 sbkube deploy -f sbkube.yaml --app grafana --helm-deadline 180
+sbkube deploy -f sbkube.yaml --app grafana --deadline 180
 ```
+
+`--deadline`은 deploy 명령 본문의 공통 시간 예산이다. 각 앱과 훅 실행 전후,
+결과 출력 전 시간을 확인하고, 공통 실행기로 시작하는 Helm·kubectl·사용자 훅과
+resolved gate의 subprocess timeout을 기존 제한과 남은 시간 중 짧은 값으로 정한다.
+중단된 명령이 원격에 적용됐는지는 확인할 수 없다. 재시도 전에 대상 상태를 확인한다.
+명령 본문보다 먼저 실행되는 공통 CLI gate, 외부 라이브러리나 별도 실행 경로의
+프로세스, Python 파일·네트워크 처리와 자식 프로세스는 이 예산으로 강제 중단되지
+않는다. 따라서 전체 호출 시간이 이 값 이내임을 보장하지 않는다. `--helm-deadline`과
+함께 쓰면 각 Helm 명령에 두 제한 중 짧은 값이 적용된다.
 
 `--helm-deadline`은 명령 시작부터 여러 Helm 앱의 namespace 조회·생성 및
 Helm 실행에 공통으로 적용하는 시간 예산이다. 남은 시간이 없거나 해당 명령이

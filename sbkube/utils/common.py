@@ -4,6 +4,7 @@ from pathlib import Path
 
 import click
 
+from sbkube.utils.deploy_deadline import DeployDeadlineExceeded, budgeted_run
 from sbkube.utils.logger import logger
 
 
@@ -69,7 +70,7 @@ def execute_command_with_logging(
     logger.command(" ".join(cmd))
 
     try:
-        result = subprocess.run(
+        result = budgeted_run(
             cmd,
             capture_output=True,
             text=True,
@@ -95,6 +96,8 @@ def execute_command_with_logging(
         raise
     except subprocess.TimeoutExpired:
         logger.error(f"명령어 실행 시간 초과 ({timeout}초): {' '.join(cmd)}")
+        raise
+    except DeployDeadlineExceeded:
         raise
     except Exception as e:
         logger.error(f"명령어 실행 중 예기치 못한 오류: {e}")
@@ -179,7 +182,7 @@ def run_command(
         cmd = shlex.split(cmd)
 
     try:
-        result = subprocess.run(
+        result = budgeted_run(
             cmd,
             capture_output=capture_output,
             text=text,
@@ -202,6 +205,8 @@ def run_command(
         )
     except KeyboardInterrupt:
         # Re-raise KeyboardInterrupt to allow proper handling at CLI level
+        raise
+    except DeployDeadlineExceeded:
         raise
     except Exception as e:
         return (1, "", str(e))

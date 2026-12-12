@@ -63,6 +63,7 @@ import click
 
 from sbkube.exceptions import SbkubeError
 from sbkube.utils.datetime_utils import utc_now
+from sbkube.utils.deploy_deadline import budgeted_run
 from sbkube.utils.deploy_gate_config import (
     GATE_FILE_NAME,
     DeployGateFile,
@@ -268,7 +269,7 @@ def process_table() -> dict[int, tuple[int, str]]:
     process a grant was given to.
     """
     try:
-        result = subprocess.run(
+        result = budgeted_run(
             ["ps", "-A", "-o", "pid=,ppid=,lstart="],
             capture_output=True,
             text=True,
@@ -442,7 +443,7 @@ def run_gate(
         execution_context.verify()
         env["SBKUBE_GATE_CONTEXT"] = execution_context.payload_json
     try:
-        result = subprocess.run(
+        result = budgeted_run(
             argv, cwd=gate.command_dir, env=env, check=False, timeout=gate.timeout
         )
         returncode = result.returncode

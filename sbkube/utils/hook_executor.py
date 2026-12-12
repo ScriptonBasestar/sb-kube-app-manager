@@ -13,6 +13,7 @@ from sbkube.exceptions import SbkubeError
 from sbkube.utils.access_profile import current_profile, profile_environment
 from sbkube.utils.cluster_config import apply_cluster_config_to_command
 from sbkube.utils.common import run_command
+from sbkube.utils.deploy_deadline import DeployDeadlineExceeded, budgeted_run
 from sbkube.utils.logger import logger
 from sbkube.utils.security import is_exec_allowed
 
@@ -209,7 +210,7 @@ class HookExecutor:
                 selected.resolve(self.kubeconfig, self.context)
             full_env = profile_environment(full_env, {**self.env, **(env or {})})
 
-            result = subprocess.run(
+            result = budgeted_run(
                 shlex.split(command),
                 check=False,
                 shell=False,
@@ -239,6 +240,8 @@ class HookExecutor:
             )
             return False
 
+        except DeployDeadlineExceeded:
+            raise
         except Exception as e:
             console.print(f"[red]❌ Hook execution error: {e}[/red]")
             return False
@@ -586,6 +589,8 @@ class HookExecutor:
 
             return True
 
+        except DeployDeadlineExceeded:
+            raise
         except Exception as e:
             console.print(f"[red]❌ Inline task error: {e}[/red]")
             return False

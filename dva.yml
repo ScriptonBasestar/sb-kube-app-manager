@@ -2,6 +2,12 @@ version: "0.1.0"
 
 ci:
   profiles:
+    component-delivery:
+      description: Check the sbkube CLI declaration and supplied delivery record offline
+      timeout: 2m
+      steps:
+        - name: component-delivery
+          run: make check-component-delivery
     full:
       description: SBKube 린트와 테스트 커버리지 검사
       timeout: 10m

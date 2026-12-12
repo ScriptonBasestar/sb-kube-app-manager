@@ -15,7 +15,7 @@ UNSAFE_FLAG = $(if $(UNSAFE_FIXES),--unsafe-fixes,)
 # - Python 문법 체크: compileall로 패키지 전체의 syntax error 검출
 # - mypy: 기본 타입 검사 (엄격하지 않음)
 # - 용도: 코드 수정 후 빠른 검증, CI 사전 체크
-check: check-syntax
+check: check-syntax check-structure
 	@echo "✓ Running mypy..."
 	@uv run mypy $(LINT_DIRS_CORE) --ignore-missing-imports --no-error-summary $(EXCLUDE_DIRS)
 	@echo "✅ Quick check completed!"
@@ -32,7 +32,7 @@ check-syntax:
 # - mypy: 타입 검사
 # - bandit: 보안 취약점 검사 (medium 레벨)
 # - mdformat: 마크다운 포맷팅 체크 (check 모드)
-lint-check: check-syntax
+lint-check: check-syntax check-structure
 	@echo "Running lint checks only (no auto-fix)..."
 	@echo "Running ruff check..."
 	uv run ruff check $(LINT_DIRS) --output-format=concise $(EXCLUDE_DIRS)
@@ -44,6 +44,10 @@ lint-check: check-syntax
 	uv run mdformat --check *.md docs/**/*.md --wrap 120
 
 lint: lint-check
+
+.PHONY: check-structure
+check-structure:
+	uv run --no-project --offline python .make/check_structure.py
 
 # lint-fix: 자동 수정 포함 코드 품질 검사 + 포맷팅
 # - ruff check --fix: 자동 수정 가능한 규칙 위반 항목 수정

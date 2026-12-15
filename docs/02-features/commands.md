@@ -308,6 +308,9 @@ sbkube access issue --ttl 30m -f sbkube.yaml
 sbkube access issue --via tunnel -f sbkube.yaml
 ```
 
+- 발급 후 권한을 확인할 API 경로는 루트 `settings.access.issue_via`에서 정합니다.
+  `direct`가 기본값이며, 이미 등록된 터널을 사용하는 환경에서는 `tunnel`을 지정합니다.
+  명령에 `--via`를 지정하면 해당 실행에만 설정값보다 우선합니다.
 - 관리자 kubeconfig·context는 전역 `--kubeconfig`/`--context`, 없으면 `settings.kubeconfig`/ `kubeconfig_context`다.
   `settings.access`와 `access.deployer.kubeconfig`가 필요하다. `access.admin.ssh_host`가 있으면 아래 노드 실행 경로를 쓰고 로컬 관리자 파일은 요구하지
   않는다. deployer kubeconfig와 토큰 파일은 관리자·읽기 전용 kubeconfig, 그리고 그 사용자들이 참조하는 `tokenFile`·

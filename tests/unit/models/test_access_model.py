@@ -36,6 +36,7 @@ def test_access_defaults() -> None:
     access = UnifiedSettings(access={}).access
     assert access is not None
     assert access.auto_profile is True
+    assert access.issue_via == "direct"
     assert access.admin.ssh_host is None
     assert access.admin.expected_hostname is None
     assert access.namespace == "agent-access"
@@ -164,11 +165,12 @@ def test_extra_field_rejected(access: dict) -> None:
         UnifiedSettings(access=access)
 
 
-def test_access_in_unified_config_and_not_inherited_by_phases() -> None:
+@pytest.mark.parametrize("route", ["direct", "tunnel"])
+def test_access_in_unified_config_and_not_inherited_by_phases(route: str) -> None:
     config = UnifiedConfig(
         **{
             "apiVersion": "sbkube/v1",
-            "settings": {"access": {"namespace": "root-ns"}},
+            "settings": {"access": {"namespace": "root-ns", "issue_via": route}},
             "phases": {
                 "p1": {
                     "apps": {"a": {"type": "exec", "commands": ["true"]}},
@@ -178,8 +180,15 @@ def test_access_in_unified_config_and_not_inherited_by_phases() -> None:
     )
     assert config.settings.access is not None
     assert config.settings.access.namespace == "root-ns"
+    assert config.settings.access.issue_via == route
     # Phase settings are independent models: access stays unset unless declared.
     assert config.phases["p1"].settings is None
+
+
+@pytest.mark.parametrize("route", ["auto", "", None])
+def test_invalid_issue_route_is_not_silently_replaced_by_direct(route: str | None) -> None:
+    with pytest.raises(ConfigValidationError, match="issue_via"):
+        UnifiedSettings(access={"issue_via": route})
 
 
 def test_ttl_minimum_message_names_the_limit() -> None:

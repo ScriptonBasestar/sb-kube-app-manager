@@ -161,6 +161,60 @@ def doctor(ctx: click.Context, cluster: str, via: str) -> None:
     )
 
 
+def _resource_projection(raw: str, namespace: str, selected: tuple[str, ...]) -> dict:
+    """Project selected resources without exposing pod specifications or addresses."""
+    try:
+        payload = json.loads(raw)
+        if not isinstance(payload, dict):
+            raise ValueError("expected Kubernetes List")
+        expected_kinds = {"List"}
+        if len(selected) == 1:
+            expected_kinds.add({"pod": "PodList", "service": "ServiceList"}[selected[0]])
+        if payload.get("kind") not in expected_kinds:
+            raise ValueError("unexpected Kubernetes List kind")
+        items = payload["items"]
+        if not isinstance(items, list):
+            raise ValueError("invalid items")
+        result = {"schema_version": 1, "namespace": namespace, "pods": [], "services": []}
+        seen = set()
+        for item in items:
+            kind = item["kind"]
+            key = {"Pod": "pod", "Service": "service"}.get(kind)
+            meta = item["metadata"]
+            name = meta["name"]
+            if (key not in selected or meta["namespace"] != namespace
+                    or not isinstance(name, str) or not name or (key, name) in seen):
+                raise ValueError("unexpected resource")
+            seen.add((key, name))
+            if key == "pod":
+                status = item["status"]
+                phase = status["phase"]
+                conditions = status.get("conditions", [])
+                if not isinstance(phase, str) or not isinstance(conditions, list):
+                    raise ValueError("invalid pod status")
+                ready_conditions = [c for c in conditions if c.get("type") == "Ready"]
+                if len(ready_conditions) > 1 or any(c.get("status") not in {"True", "False", "Unknown"} for c in ready_conditions):
+                    raise ValueError("invalid readiness")
+                ready = phase == "Running" and bool(ready_conditions) and ready_conditions[0]["status"] == "True"
+                result["pods"].append({"name": name, "ready": ready})
+            else:
+                ports = item["spec"].get("ports", [])
+                if not isinstance(ports, list):
+                    raise ValueError("invalid service ports")
+                tcp = []
+                for port in ports:
+                    number = port["port"]
+                    protocol = port.get("protocol", "TCP")
+                    if type(number) is not int or not 1 <= number <= 65535 or protocol not in {"TCP", "UDP", "SCTP"}:
+                        raise ValueError("invalid service port")
+                    if protocol == "TCP":
+                        tcp.append(number)
+                result["services"].append({"name": name, "tcp_ports": sorted(set(tcp))})
+        return result
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        raise click.ClickException("Invalid Kubernetes resource observation.") from exc
+
+
 @click.command(name="resources")
 @click.option("--cluster", required=True, help="Registered cluster name.")
 @click.option("--namespace", required=True, help="Namespace to inspect.")
@@ -170,20 +224,27 @@ def doctor(ctx: click.Context, cluster: str, via: str) -> None:
     default="direct",
     show_default=True,
 )
+@click.option("--resource", "selected", type=click.Choice(["pod", "service"]), multiple=True,
+              help="Restrict observation to a resource type. Repeat to select both.")
+@click.option("--output", type=click.Choice(["text", "json"]), default="text", show_default=True,
+              help="Use JSON for the bounded pod and service observation.")
 @click.pass_context
-def resources(ctx: click.Context, cluster: str, namespace: str, via: str) -> None:
-    """List deployments, pods, services and PVCs with the selected credential."""
+def resources(ctx: click.Context, cluster: str, namespace: str, via: str,
+              selected: tuple[str, ...], output: str) -> None:
+    """List resources with the selected credential, optionally as bounded JSON."""
+    if len(set(selected)) != len(selected):
+        raise click.UsageError("Each resource type may be selected once.")
+    if output == "json" and not selected:
+        raise click.UsageError("JSON output requires at least one --resource.")
     args, _ = _selection(ctx, cluster, via)
-    result = _run(
-        [
-            *args,
-            "--request-timeout=8s",
-            "-n",
-            namespace,
-            "get",
-            "deployment,pod,service,pvc",
-        ]
-    )
+    resources_arg = ",".join(selected) if selected else "deployment,pod,service,pvc"
+    command = [*args, "--request-timeout=8s", "-n", namespace, "get", resources_arg]
+    if output == "json":
+        command.extend(["-o", "json"])
+    result = _run(command)
     if result.returncode:
         raise _failure(result)
-    click.echo(result.stdout, nl=False)
+    if output == "json":
+        click.echo(json.dumps(_resource_projection(result.stdout, namespace, selected)))
+    else:
+        click.echo(result.stdout, nl=False)

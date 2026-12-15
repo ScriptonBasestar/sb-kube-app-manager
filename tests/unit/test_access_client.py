@@ -1,12 +1,15 @@
 """Route selection preserves TLS and the explicitly chosen kubeconfig."""
 
+import json
+import subprocess
 from pathlib import Path
 
 import click
 import pytest
 import yaml
+from click.testing import CliRunner
 
-from sbkube.commands.access_client import _selection
+from sbkube.commands.access_client import _selection, resources
 
 
 def context_for(
@@ -80,3 +83,65 @@ def test_rejects_wrong_cluster(tmp_path):
     ctx = context_for(tmp_path, "https://api.example.test:6443")
     with pytest.raises(click.ClickException, match="not 'other'"):
         _selection(ctx, "other", "direct")
+
+
+def test_resources_default_preserves_previous_text(monkeypatch):
+    commands = []
+    monkeypatch.setattr("sbkube.commands.access_client._selection", lambda *a: (["kubectl"], ""))
+    monkeypatch.setattr("sbkube.commands.access_client._run", lambda args: (commands.append(args) or subprocess.CompletedProcess(args, 0, "existing table\n", "")))
+    result = CliRunner().invoke(resources, ["--cluster", "demo", "--namespace", "data"])
+    assert result.exit_code == 0 and result.output == "existing table\n"
+    assert commands[0][-1] == "deployment,pod,service,pvc"
+
+
+def test_resources_json_filters_sensitive_fields(monkeypatch):
+    commands = []
+    payload = {"kind": "List", "items": [
+        {"kind": "Pod", "metadata": {"name": "db-1", "namespace": "data"},
+         "status": {"phase": "Running", "conditions": [{"type": "Ready", "status": "True"}]},
+         "spec": {"containers": [{"env": [{"value": "secret-value"}]}]}},
+        {"kind": "Service", "metadata": {"name": "db-rw", "namespace": "data"},
+         "spec": {"clusterIP": "10.0.0.1", "ports": [{"port": 5432}, {"port": 53, "protocol": "UDP"}]}}
+    ]}
+    monkeypatch.setattr("sbkube.commands.access_client._selection", lambda *a: (["kubectl"], ""))
+    monkeypatch.setattr("sbkube.commands.access_client._run", lambda args: (commands.append(args) or subprocess.CompletedProcess(args, 0, json.dumps(payload), "")))
+    result = CliRunner().invoke(resources, ["--cluster", "demo", "--namespace", "data", "--resource", "pod", "--resource", "service", "--output", "json"])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output) == {"schema_version": 1, "namespace": "data", "pods": [{"name": "db-1", "ready": True}], "services": [{"name": "db-rw", "tcp_ports": [5432]}]}
+    assert commands[0][-3:] == ["pod,service", "-o", "json"]
+    assert "secret-value" not in result.output and "10.0.0.1" not in result.output
+
+
+def test_resources_json_rejects_wrong_namespace_without_leaking_payload(monkeypatch):
+    payload = {"kind": "PodList", "items": [{"kind": "Pod", "metadata": {"name": "private", "namespace": "other"}}]}
+    monkeypatch.setattr("sbkube.commands.access_client._selection", lambda *a: (["kubectl"], ""))
+    monkeypatch.setattr("sbkube.commands.access_client._run", lambda args: subprocess.CompletedProcess(args, 0, json.dumps(payload), ""))
+    result = CliRunner().invoke(resources, ["--cluster", "demo", "--namespace", "data", "--resource", "pod", "--output", "json"])
+    assert result.exit_code != 0
+    assert "Invalid Kubernetes resource observation" in result.output
+    assert "private" not in result.output
+
+
+def test_resources_json_requires_explicit_selection():
+    result = CliRunner().invoke(resources, ["--cluster", "demo", "--namespace", "data", "--output", "json"])
+    assert result.exit_code != 0
+    assert "requires at least one --resource" in result.output
+
+
+@pytest.mark.parametrize("kind", ["ServiceList", "List"])
+def test_resources_json_single_service_accepts_kubectl_list(monkeypatch, kind):
+    payload = {"kind": kind, "items": [
+        {"kind": "Service", "metadata": {"name": "proxy", "namespace": "infra"},
+         "spec": {"ports": [{"port": 5432}, {"port": 53, "protocol": "UDP"}]}}
+    ]}
+    monkeypatch.setattr("sbkube.commands.access_client._selection", lambda *a: (["kubectl"], ""))
+    monkeypatch.setattr("sbkube.commands.access_client._run",
+                        lambda args: subprocess.CompletedProcess(args, 0, json.dumps(payload), ""))
+    result = CliRunner().invoke(resources, [
+        "--cluster", "demo", "--namespace", "infra", "--resource", "service", "--output", "json",
+    ])
+    assert result.exit_code == 0
+    assert json.loads(result.output) == {
+        "schema_version": 1, "namespace": "infra", "pods": [],
+        "services": [{"name": "proxy", "tcp_ports": [5432]}],
+    }

@@ -6,6 +6,26 @@ ______________________________________________________________________
 
 SBKube 프로젝트 개발을 위한 환경 설정 및 개발 워크플로우 가이드입니다.
 
+## CI 표준 진입점
+
+루트 `dva.yml`은 `ci.contract: standard`를 채택한다. `dev`, `commit`, `integrate`,
+`full`은 목적이 고정된 필수 진입점이며, 제품 검증 명령은 `ci.checks`에서 정의해
+재사용한다. 제품별 추가 실행은 `ci.profiles`에 선언한다.
+
+```sh
+dva ci dev
+dva ci commit
+dva ci integrate
+dva ci full
+dva ci component-delivery
+dva ci e2e
+```
+
+`component-delivery`는 선언과 전달 기록을 오프라인에서 확인하는 선택 프로필이다.
+`e2e`는 GitHub 테스트 워크플로의 E2E 범위를 실행하며 클러스터 관련 선행 조건은
+해당 테스트 설정을 따른다. 각 진입점의 실제 단계와 의존성은 루트 `dva.yml`을
+기준으로 확인한다.
+
 ## CLI 전달 계약 확인
 
 [`engineering.json`](../../engineering.json)은 Python CLI `sbkube`를 선언한다. `make check-structure`는 패키지 진입점과 모델의 직접 import를

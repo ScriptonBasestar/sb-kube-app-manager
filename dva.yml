@@ -1,42 +1,68 @@
 version: "0.1.0"
 
 ci:
+  contract: standard
+  checks:
+    package-syntax:
+      run: test -f sbkube/__init__.py && uv run --no-project --offline --python 3.14 python -m compileall -q -f -j 1 sbkube
+    structure:
+      run: make check-structure
+    history-agent-process:
+      run: uv run --offline --no-sync python -m pytest -q tests/unit/test_history_agent_process.py
+    lint:
+      run: make lint-check
+    unit:
+      run: pytest -v tests/unit/ tests/test_imports.py --cov=sbkube --cov-report=xml --cov-report=html
+    coverage:
+      run: pytest -v --cov=sbkube --cov-report=html --cov-report=term-missing
+    e2e:
+      run: pytest -v tests/e2e/ -m e2e --cov=sbkube --cov-report=xml --cov-report=html
+
+  dev:
+    description: "SBKube Python 문법, CLI 진입점과 모델 import 구조 검사"
+    admission: &local-admission {mode: when-policy-configured, class: light, priority: interactive, wait_timeout: 3s}
+    timeout: 50s
+    steps:
+      - uses: package-syntax
+      - uses: structure
+        depends_on: [package-syntax]
+
+  commit:
+    description: "로컬 통합 전 문법, 구조, 이력 CLI 회귀 검사"
+    admission: *local-admission
+    timeout: 55s
+    steps:
+      - uses: package-syntax
+      - uses: structure
+        depends_on: [package-syntax]
+      - uses: history-agent-process
+        depends_on: [structure]
+
+  integrate:
+    description: "통합 후보의 정적 검사와 단위 테스트"
+    timeout: 30m
+    steps:
+      - uses: lint
+      - uses: unit
+        depends_on: [lint]
+
+  full:
+    description: "SBKube 린트와 테스트 커버리지 검사"
+    timeout: 10m
+    steps:
+      - uses: lint
+      - uses: coverage
+        depends_on: [lint]
+
   profiles:
-    dev:
-      description: "SBKube Python 문법, CLI 진입점과 모델 import 구조 검사"
-      admission: &local-admission {mode: when-policy-configured, class: light, priority: interactive, wait_timeout: 3s}
-      timeout: 50s
-      steps: &local-steps
-        - name: package-syntax
-          run: test -f sbkube/__init__.py && uv run --no-project --offline --python 3.14 python -m compileall -q -f -j 1 sbkube
-        - name: structure
-          run: make check-structure
-          depends_on: [package-syntax]
-    commit:
-      description: "로컬 통합 전 문법, 구조, 이력 CLI 회귀 검사"
-      admission: *local-admission
-      timeout: 55s
-      steps:
-        - name: package-syntax
-          run: test -f sbkube/__init__.py && uv run --no-project --offline --python 3.14 python -m compileall -q -f -j 1 sbkube
-        - name: structure
-          run: make check-structure
-          depends_on: [package-syntax]
-        - name: history-agent-process
-          run: uv run --offline --no-sync python -m pytest -q tests/unit/test_history_agent_process.py
-          depends_on: [structure]
     component-delivery:
       description: Check the sbkube CLI declaration and supplied delivery record offline
       timeout: 2m
       steps:
         - name: component-delivery
           run: make check-component-delivery
-    full:
-      description: SBKube 린트와 테스트 커버리지 검사
-      timeout: 10m
+    e2e:
+      description: SBKube end-to-end tests from the hosted test workflow
+      timeout: 30m
       steps:
-        - name: lint
-          run: make lint-check
-        - name: coverage
-          run: pytest -v --cov=sbkube --cov-report=html --cov-report=term-missing
-          depends_on: [lint]
+        - uses: e2e

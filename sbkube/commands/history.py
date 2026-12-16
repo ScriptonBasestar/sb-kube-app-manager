@@ -43,6 +43,11 @@ STATUS_ICONS = {
 @click.option("--cluster", help="Filter by cluster name")
 @click.option("--namespace", "-n", help="Filter by namespace")
 @click.option(
+    "--agent-summary",
+    is_flag=True,
+    help="Summarize history safely for agents (JSON or LLM list only).",
+)
+@click.option(
     "--limit",
     default=20,
     show_default=True,
@@ -78,6 +83,7 @@ def cmd(
     cluster: str | None,
     namespace: str | None,
     limit: int,
+    agent_summary: bool,
     format_override: str | None,
     deployment_id: str | None,
     diff_ids: str | None,
@@ -87,6 +93,25 @@ def cmd(
     """Display deployment history with LLM-friendly output."""
     output_format = _resolve_output_format(ctx, format_override)
     output = OutputManager(format_type=output_format)
+
+    if agent_summary:
+        if (
+            output_format not in ("json", "llm")
+            or limit < 1
+            or deployment_id
+            or diff_ids
+            or values_diff_ids
+        ):
+            raise click.UsageError(
+                "--agent-summary needs JSON or LLM list output and a positive limit"
+            )
+        try:
+            db = DeploymentDatabase()
+            _agent_summary(db, cluster, namespace, app_group, limit, output_format)
+        except Exception:
+            click.echo("History summary unavailable", err=True)
+            raise click.exceptions.Exit(1) from None
+        return
 
     if (
         format_override
@@ -132,6 +157,56 @@ def cmd(
         output.print_error("Failed to retrieve deployment history", error=str(exc))
         _finalize_history_failure(output, [str(exc)])
         raise click.Abort
+
+
+def _agent_summary(
+    db: DeploymentDatabase,
+    cluster: str | None,
+    namespace: str | None,
+    app_group: str | None,
+    limit: int,
+    output_format: str,
+) -> None:
+    """Summarize all matching statuses and show bounded non-sensitive rows."""
+    counts, rows = db.agent_history(
+        cluster=cluster,
+        namespace=namespace,
+        app_group=app_group,
+        limit=limit,
+    )
+    total = sum(counts.values())
+    failed = counts.get("failed", 0) + counts.get("partially_failed", 0)
+    ok = counts.get("success", 0)
+    unknown = total - ok - failed
+    result = {
+        "status": "success",
+        "summary": {
+            "total": total,
+            "ok": ok,
+            "failed": failed,
+            "unknown": unknown,
+            "omitted": max(0, total - len(rows)),
+        },
+        "rows": [{"id": item_id, "status": state} for item_id, state in rows],
+        "next": "lookup" if unknown else ("inspect_failed" if failed else "done"),
+        "detail": "sbkube history --show <deployment-id>",
+        "more": f"reuse the current filters with --limit {total}"
+        if total > len(rows)
+        else None,
+    }
+    if output_format == "json":
+        click.echo(json.dumps(result))
+    else:
+        summary = result["summary"]
+        click.echo(
+            f"STATUS: success total={total} ok={ok} failed={failed} "
+            f"unknown={unknown} omitted={summary['omitted']} next={result['next']}"
+        )
+        for row in result["rows"]:
+            click.echo(f"{json.dumps(row['id'])} {json.dumps(row['status'])}")
+        click.echo(f"DETAIL: {result['detail']}")
+        if result["more"]:
+            click.echo(f"MORE: {result['more']}")
 
 
 def _handle_list(

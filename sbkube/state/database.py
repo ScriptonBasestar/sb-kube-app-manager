@@ -15,7 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import create_engine, event, func, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import NullPool
@@ -514,6 +514,43 @@ class DeploymentDatabase:
                     )
 
             return detail
+
+    def agent_history(
+        self,
+        cluster: str | None = None,
+        namespace: str | None = None,
+        app_group: str | None = None,
+        limit: int = 20,
+    ) -> tuple[dict[str, int], list[tuple[str, str]]]:
+        """Count and select from one SQLite snapshot."""
+        with self.get_session() as session:
+            session.execute(text("BEGIN"))
+            query = session.query(
+                Deployment.id,
+                Deployment.deployment_id,
+                Deployment.status,
+                Deployment.timestamp,
+            )
+            if cluster:
+                query = query.filter(Deployment.cluster == cluster)
+            if namespace:
+                query = query.filter(Deployment.namespace == namespace)
+            if app_group:
+                query = query.join(AppDeployment).filter(
+                    AppDeployment.app_group == app_group
+                )
+            selected = query.distinct().subquery()
+            counts = session.query(selected.c.status, func.count()).group_by(
+                selected.c.status
+            )
+            result = dict(counts)
+            rows = (
+                session.query(selected.c.deployment_id, selected.c.status)
+                .order_by(selected.c.timestamp.desc(), selected.c.id.desc())
+                .limit(limit)
+                .all()
+            )
+            return result, [(item_id, status) for item_id, status in rows]
 
     def list_deployments(
         self,

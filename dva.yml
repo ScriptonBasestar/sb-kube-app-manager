@@ -13,10 +13,18 @@ ci:
           run: make check-structure
           depends_on: [package-syntax]
     commit:
-      description: "로컬 통합 전 문법과 구조 검사. 전체 린트와 커버리지는 full에서 검사"
+      description: "로컬 통합 전 문법, 구조, 이력 CLI 회귀 검사"
       admission: *local-admission
       timeout: 55s
-      steps: *local-steps
+      steps:
+        - name: package-syntax
+          run: test -f sbkube/__init__.py && uv run --no-project --offline --python 3.14 python -m compileall -q -f -j 1 sbkube
+        - name: structure
+          run: make check-structure
+          depends_on: [package-syntax]
+        - name: history-agent-process
+          run: uv run --offline --no-sync python -m pytest -q tests/unit/test_history_agent_process.py
+          depends_on: [structure]
     component-delivery:
       description: Check the sbkube CLI declaration and supplied delivery record offline
       timeout: 2m

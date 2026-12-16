@@ -8,9 +8,8 @@ SBKube 프로젝트 개발을 위한 환경 설정 및 개발 워크플로우 �
 
 ## CI 표준 진입점
 
-루트 `dva.yml`은 `ci.contract: standard`를 채택한다. `dev`, `commit`, `integrate`,
-`full`은 목적이 고정된 필수 진입점이며, 제품 검증 명령은 `ci.checks`에서 정의해
-재사용한다. 제품별 추가 실행은 `ci.profiles`에 선언한다.
+루트 `dva.yml`은 `ci.contract: standard`를 채택한다. `dev`, `commit`, `integrate`, `full`은 목적이 고정된 필수 진입점이며, 제품 검증 명령은
+`ci.checks`에서 정의해 재사용한다. 제품별 추가 실행은 `ci.profiles`에 선언한다.
 
 ```sh
 dva ci dev
@@ -21,10 +20,12 @@ dva ci component-delivery
 dva ci e2e
 ```
 
-`component-delivery`는 선언과 전달 기록을 오프라인에서 확인하는 선택 프로필이다.
-`e2e`는 GitHub 테스트 워크플로의 E2E 범위를 실행하며 클러스터 관련 선행 조건은
-해당 테스트 설정을 따른다. 각 진입점의 실제 단계와 의존성은 루트 `dva.yml`을
-기준으로 확인한다.
+`component-delivery`는 선언과 전달 기록을 오프라인에서 확인하는 선택 프로필이다. `e2e`는 GitHub 테스트 워크플로의 E2E 범위를 실행하며 클러스터 관련 선행 조건은 해당 테스트 설정을
+따른다. 각 진입점의 실제 단계와 의존성은 루트 `dva.yml`을 기준으로 확인한다.
+
+테스트가 포함된 `commit`, `integrate`, `full`, `e2e` 실행은 프로젝트의 Python 3.14와 테스트 의존성이 필요하다. 저장소 루트에서
+`uv sync --locked --group test`로 가상환경을 준비한다. DVA는 의존성을 설치하지 않는다. 새 `integrate`와 `e2e` 단계는 준비된 환경을
+`uv run --offline --no-sync`로 호출한다. 기존 `full` 명령은 유지하므로 실행 전에 `.venv`를 활성화해야 한다.
 
 ## CLI 전달 계약 확인
 

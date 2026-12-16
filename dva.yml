@@ -12,11 +12,11 @@ ci:
     lint:
       run: make lint-check
     unit:
-      run: pytest -v tests/unit/ tests/test_imports.py --cov=sbkube --cov-report=xml --cov-report=html
+      run: uv run --offline --no-sync python -m pytest -v tests/unit/ tests/test_imports.py --cov=sbkube --cov-report=xml --cov-report=html
     coverage:
       run: pytest -v --cov=sbkube --cov-report=html --cov-report=term-missing
     e2e:
-      run: pytest -v tests/e2e/ -m e2e --cov=sbkube --cov-report=xml --cov-report=html
+      run: uv run --offline --no-sync python -m pytest -v tests/e2e/ -m e2e --cov=sbkube --cov-report=xml --cov-report=html
 
   dev:
     description: "SBKube Python 문법, CLI 진입점과 모델 import 구조 검사"

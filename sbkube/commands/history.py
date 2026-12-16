@@ -177,13 +177,15 @@ def _agent_summary(
     total = sum(counts.values())
     failed = counts.get("failed", 0) + counts.get("partially_failed", 0)
     ok = counts.get("success", 0)
-    unknown = total - ok - failed
+    rolled_back = counts.get("rolled_back", 0)
+    unknown = total - ok - failed - rolled_back
     result = {
         "status": "success",
         "summary": {
             "total": total,
             "ok": ok,
             "failed": failed,
+            "rolled_back": rolled_back,
             "unknown": unknown,
             "omitted": max(0, total - len(rows)),
         },
@@ -199,7 +201,7 @@ def _agent_summary(
     else:
         summary = result["summary"]
         click.echo(
-            f"STATUS: success total={total} ok={ok} failed={failed} "
+            f"STATUS: success total={total} ok={ok} failed={failed} rolled_back={rolled_back} "
             f"unknown={unknown} omitted={summary['omitted']} next={result['next']}"
         )
         for row in result["rows"]:

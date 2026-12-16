@@ -133,20 +133,14 @@ sbkube deploy -f sbkube.yaml --app grafana --helm-deadline 180
 sbkube deploy -f sbkube.yaml --app grafana --deadline 180
 ```
 
-`--deadline`은 deploy의 옵션 파싱 후 공통 CLI gate부터 시작하는 시간 예산이다. 각 앱과 훅 실행 전후,
-결과 출력 전 시간을 확인하고, 공통 실행기로 시작하는 Helm·kubectl·사용자 훅과
-preflight·resolved gate의 subprocess timeout을 기존 제한과 남은 시간 중 짧은 값으로 정한다.
-중단된 명령이 원격에 적용됐는지는 확인할 수 없다. 재시도 전에 대상 상태를 확인한다.
-옵션 파싱 전의 CLI 준비, 외부 라이브러리나 별도 실행 경로의 프로세스,
-Python 파일·네트워크 처리와 자식 프로세스는 이 예산으로 강제 중단되지
-않는다. 따라서 전체 호출 시간이 이 값 이내임을 보장하지 않는다. `--helm-deadline`과
-함께 쓰면 각 Helm 명령에 두 제한 중 짧은 값이 적용된다.
+`--deadline`은 deploy의 옵션 파싱 후 공통 CLI gate부터 시작하는 시간 예산이다. 각 앱과 훅 실행 전후, 결과 출력 전 시간을 확인하고, 공통 실행기로 시작하는 Helm·kubectl·사용자
+훅과 preflight·resolved gate의 subprocess timeout을 기존 제한과 남은 시간 중 짧은 값으로 정한다. 중단된 명령이 원격에 적용됐는지는 확인할 수 없다. 재시도 전에 대상 상태를
+확인한다. 옵션 파싱 전의 CLI 준비, 외부 라이브러리나 별도 실행 경로의 프로세스, Python 파일·네트워크 처리와 자식 프로세스는 이 예산으로 강제 중단되지 않는다. 따라서 전체 호출 시간이 이 값 이내임을
+보장하지 않는다. `--helm-deadline`과 함께 쓰면 각 Helm 명령에 두 제한 중 짧은 값이 적용된다.
 
-`--helm-deadline`은 명령 시작부터 여러 Helm 앱의 namespace 조회·생성 및
-Helm 실행에 공통으로 적용하는 시간 예산이다. 남은 시간이 없거나 해당 명령이
-시간 초과되면 배포를 실패로 종료한다. Helm 실행의 기존 300초 상한도 유지한다.
-훅, 게이트, 연결 검사와 다른 앱 타입을 중단하지 않으므로 전체 배포 완료 시간의
-상한은 아니다. 시간 초과 시 클러스터 변경 결과는 불확실하므로 재시도 전 확인한다.
+`--helm-deadline`은 명령 시작부터 여러 Helm 앱의 namespace 조회·생성 및 Helm 실행에 공통으로 적용하는 시간 예산이다. 남은 시간이 없거나 해당 명령이 시간 초과되면 배포를 실패로
+종료한다. Helm 실행의 기존 300초 상한도 유지한다. 훅, 게이트, 연결 검사와 다른 앱 타입을 중단하지 않으므로 전체 배포 완료 시간의 상한은 아니다. 시간 초과 시 클러스터 변경 결과는 불확실하므로 재시도
+전 확인한다.
 
 ______________________________________________________________________
 
@@ -169,6 +163,15 @@ sbkube status -f sbkube.yaml --app grafana
 sbkube history -f sbkube.yaml
 sbkube history -f sbkube.yaml --limit 10
 ```
+
+에이전트는 이력 목록의 상태 집계와 표시 한도를 JSON 또는 간결한 텍스트로 조회할 수 있습니다.
+
+```bash
+sbkube --format json history --agent-summary --limit 10
+sbkube --format llm history --agent-summary --limit 10
+```
+
+적용 범위와 각 상태의 의미는 [이력 에이전트 인터페이스](../04-development/agent-interface.md)를 참조합니다.
 
 ### rollback — 롤백
 
@@ -308,8 +311,7 @@ sbkube access issue --ttl 30m -f sbkube.yaml
 sbkube access issue --via tunnel -f sbkube.yaml
 ```
 
-- 발급 후 권한을 확인할 API 경로는 루트 `settings.access.issue_via`에서 정합니다.
-  `direct`가 기본값이며, 이미 등록된 터널을 사용하는 환경에서는 `tunnel`을 지정합니다.
+- 발급 후 권한을 확인할 API 경로는 루트 `settings.access.issue_via`에서 정합니다. `direct`가 기본값이며, 이미 등록된 터널을 사용하는 환경에서는 `tunnel`을 지정합니다.
   명령에 `--via`를 지정하면 해당 실행에만 설정값보다 우선합니다.
 - 관리자 kubeconfig·context는 전역 `--kubeconfig`/`--context`, 없으면 `settings.kubeconfig`/ `kubeconfig_context`다.
   `settings.access`와 `access.deployer.kubeconfig`가 필요하다. `access.admin.ssh_host`가 있으면 아래 노드 실행 경로를 쓰고 로컬 관리자 파일은 요구하지

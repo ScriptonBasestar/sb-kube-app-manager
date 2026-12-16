@@ -14,12 +14,15 @@ from sbkube.state.database import DeploymentDatabase
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = [
-    (["success"], 5, (1, 0, 0, 0), "done"),
-    ([], 5, (0, 0, 0, 0), "done"),
-    (["success"] * 8 + ["failed"] * 2, 10, (8, 2, 0, 0), "inspect_failed"),
-    (["success"] * 8 + ["pending"] * 2, 10, (8, 0, 2, 0), "lookup"),
-    (["success", "failed", "pending"], 5, (1, 1, 1, 0), "lookup"),
-    (["success"] * 5 + ["failed"], 5, (5, 1, 0, 1), "inspect_failed"),
+    (["success"], 5, (1, 0, 0, 0, 0), "done"),
+    ([], 5, (0, 0, 0, 0, 0), "done"),
+    (["success"] * 8 + ["failed"] * 2, 10, (8, 2, 0, 0, 0), "inspect_failed"),
+    (["success"] * 8 + ["pending"] * 2, 10, (8, 0, 0, 2, 0), "lookup"),
+    (["success", "failed", "pending"], 5, (1, 1, 0, 1, 0), "lookup"),
+    (["success"] * 5 + ["failed"], 5, (5, 1, 0, 0, 1), "inspect_failed"),
+    (["rolled_back"], 5, (0, 0, 1, 0, 0), "done"),
+    (["rolled_back", "failed"], 5, (0, 1, 1, 0, 0), "inspect_failed"),
+    (["rolled_back", "failed", "pending"], 5, (0, 1, 1, 1, 0), "lookup"),
 ]
 
 
@@ -69,7 +72,10 @@ def test_history_agent_cases(tmp_path, statuses, limit, expected, next_action):
     assert result.returncode == 0, result.stderr
     data = json.loads(result.stdout)
     assert (
-        tuple(data["summary"][key] for key in ("ok", "failed", "unknown", "omitted"))
+        tuple(
+            data["summary"][key]
+            for key in ("ok", "failed", "rolled_back", "unknown", "omitted")
+        )
         == expected
     )
     assert data["next"] == next_action
@@ -82,6 +88,7 @@ def test_history_agent_cases(tmp_path, statuses, limit, expected, next_action):
     )
     assert text_result.returncode == 0, text_result.stderr
     assert f"next={next_action}" in text_result.stdout.splitlines()[0]
+    assert f"rolled_back={expected[2]}" in text_result.stdout.splitlines()[0]
     assert "SECRET-MUST-NOT-APPEAR" not in text_result.stdout + text_result.stderr
 
 

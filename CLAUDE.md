@@ -27,7 +27,7 @@ ______________________________________________________________________
 
 - **Product**: SBKube - Kubernetes deployment automation CLI (k3s)
 - **Tech Stack**: Python 3.14+, Click, Pydantic, SQLAlchemy, Rich
-- **Version**: v0.11.0
+- **Package version**: [project metadata](pyproject.toml)
 - **Core Workflow**: `prepare → build → template → deploy` (또는 `sbkube apply -f sbkube.yaml`)
 
 ```
@@ -56,32 +56,12 @@ uv run pytest tests/         # ✅ run with uv
 pip install package_name     # ❌ PROHIBITED
 ```
 
-### Key Commands
+### Verification
 
-```bash
-# Setup
-uv sync && uv pip install -e .
-
-# Daily workflow
-make check              # syntax + mypy (fast)
-make lint-fix           # ruff + mypy + bandit auto-fix
-make test-quick         # fast unit tests only
-make test               # all tests
-make ci                 # full CI (lint + test)
-```
-
-### Testing
-
-```bash
-# Categories
-make test-unit          # tests/unit/ (fast, no external deps)
-make test-integration   # requires infra
-make test-e2e           # requires Kubernetes cluster
-
-# Markers
-pytest tests/ -m "not integration and not slow"
-pytest tests/ -m integration
-```
+Use the [CI declaration](dva.yml) and the
+[developer guide](docs/04-development/README.md#ci-%ED%91%9C%EC%A4%80-%EC%A7%84%EC%9E%85%EC%A0%90). Check the test
+environment and cluster prerequisites there before selecting a gate. For targeted tests see the
+[test guide](docs/04-development/testing.md).
 
 ### .sbkube Working Directory
 
@@ -173,8 +153,9 @@ ______________________________________________________________________
 
 ### Code Change Checklist
 
-1. `make test-quick` - run unit tests
-1. `make check` - type check
+1. Follow the
+   [source change checklist](docs/04-development/README.md#%EC%BD%94%EB%93%9C-%EB%B3%80%EA%B2%BD-%EC%A0%90%EA%B2%80) for
+   quick unit and type checks.
 1. Update docs if behavior changed
 1. Pydantic model changes → update tests + JSON schema
 

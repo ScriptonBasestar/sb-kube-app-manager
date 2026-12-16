@@ -8,24 +8,24 @@ SBKube 프로젝트 개발을 위한 환경 설정 및 개발 워크플로우 �
 
 ## CI 표준 진입점
 
-루트 `dva.yml`은 `ci.contract: standard`를 채택한다. `dev`, `commit`, `integrate`, `full`은 목적이 고정된 필수 진입점이며, 제품 검증 명령은
-`ci.checks`에서 정의해 재사용한다. 제품별 추가 실행은 `ci.profiles`에 선언한다.
+[제품 CI 선언](../../dva.yml)에서 실행 단계와 의존성을 관리한다. 저장소 루트에서 다음 명령으로 현재 진입점과 커밋 전 검사 계획을 조회할 수 있다. 두 명령은 검사를 실행하지 않는다.
 
 ```sh
-dva ci dev
-dva ci commit
-dva ci integrate
-dva ci full
-dva ci component-delivery
-dva ci e2e
+dva ci --list --json
+dva ci commit --plan --json
 ```
 
 `component-delivery`는 선언과 전달 기록을 오프라인에서 확인하는 선택 프로필이다. `e2e`는 GitHub 테스트 워크플로의 E2E 범위를 실행하며 클러스터 관련 선행 조건은 해당 테스트 설정을
-따른다. 각 진입점의 실제 단계와 의존성은 루트 `dva.yml`을 기준으로 확인한다.
+따른다.
 
 테스트가 포함된 `commit`, `integrate`, `full`, `e2e` 실행은 프로젝트의 Python 3.14와 테스트 의존성이 필요하다. 저장소 루트에서
 `uv sync --locked --group test`로 가상환경을 준비한다. DVA는 의존성을 설치하지 않는다. 새 `integrate`와 `e2e` 단계는 준비된 환경을
 `uv run --offline --no-sync`로 호출한다. 기존 `full` 명령은 유지하므로 실행 전에 `.venv`를 활성화해야 한다.
+
+### 코드 변경 점검
+
+테스트 환경을 활성화한 뒤 [빠른 단위 검사](../../.make/test.mk)의 `test-quick`과 [문법·구조·타입 검사](../../.make/lint.mk)의 `check`를 실행한다. 변경 범위에
+맞는 테스트는 [테스트 가이드](testing.md)를 따른다. 통합 검사는 필요한 인프라를, E2E는 전용 Kubernetes 클러스터를 먼저 준비한다.
 
 ## CLI 전달 계약 확인
 
@@ -58,7 +58,7 @@ ______________________________________________________________________
 
 ```bash
 # 1. 저장소 클론
-git clone https://github.com/ScriptonBasestar/kube-app-manaer.git
+git clone https://github.com/ScriptonBasestar/sb-kube-app-manager.git
 cd sb-kube-app-manager
 
 # 2. 가상환경 생성 및 활성화
@@ -146,19 +146,6 @@ ______________________________________________________________________
 
 - **[Common Dev Issues](../07-troubleshooting/common-dev-issues.md)** - 자주 발생하는 개발 문제 해결법
 - **[Troubleshooting](../07-troubleshooting/README.md)** - 종합 트러블슈팅 가이드
-
-### 기본 테스트 실행
-
-```bash
-# 전체 테스트 실행
-pytest tests/
-
-# 특정 모듈 테스트
-pytest tests/test_prepare.py -v
-pytest tests/test_build.py -v
-pytest tests/test_template.py -v
-pytest tests/test_deploy.py -v
-```
 
 ______________________________________________________________________
 

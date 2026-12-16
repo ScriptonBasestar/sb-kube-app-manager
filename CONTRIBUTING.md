@@ -1,6 +1,6 @@
 # Contributing to SBKube
 
-> **Quick Reference**: How to contribute to SBKube v0.9.1
+> **Quick Reference**: How to contribute to SBKube
 >
 > **For Complete Details**: See [Development Guide](docs/04-development/README.md) and
 > [Coding Standards](docs/04-development/coding-standards.md)
@@ -21,23 +21,9 @@ ______________________________________________________________________
 
 ### Development Setup
 
-```bash
-# 1. Clone repository
-git clone https://github.com/archmagece/sb-kube-app-manager.git
-cd sb-kube-app-manager
-
-# 2. Create virtual environment
-uv venv
-source .venv/bin/activate
-
-# 3. Install development dependencies
-uv sync --frozen
-uv pip install -e .
-
-# 4. Verify setup
-sbkube version  # Should show: 0.9.1
-make test-quick # Run quick tests
-```
+Follow the [development guide](docs/04-development/README.md#ci-%ED%91%9C%EC%A4%80-%EC%A7%84%EC%9E%85%EC%A0%90) for the
+locked test environment and the [project metadata](pyproject.toml) for the package version. After activating the
+environment, check `sbkube version`.
 
 ______________________________________________________________________
 
@@ -45,40 +31,13 @@ ______________________________________________________________________
 
 ### 1. Making Changes
 
-```bash
-# Create feature branch
-git checkout -b feature/my-feature
-
-# Make your changes
-# ... edit code ...
-
-# Format and lint
-make lint-fix
-
-# Run tests
-make test-quick  # Fast unit tests
-make test        # Full test suite
-
-# Commit changes
-git add .
-git commit -m "feat(scope): add my feature"
-```
+Work on a feature branch. Use the
+[source change checklist](docs/04-development/README.md#%EC%BD%94%EB%93%9C-%EB%B3%80%EA%B2%BD-%EC%A0%90%EA%B2%80) before
+committing.
 
 ### 2. Code Quality
 
-**Before committing:**
-
-```bash
-# Quick validation
-make check         # Fast syntax + type check
-
-# Auto-fix issues
-make lint-fix      # Format + fix linting
-
-# Run tests
-make test-quick    # Unit tests only
-make test          # All tests (slower)
-```
+See the [quality targets](.make/lint.mk) for checks and optional fixes. Review any changes made by automatic formatting.
 
 **Code quality tools:**
 
@@ -89,21 +48,8 @@ make test          # All tests (slower)
 
 ### 3. Testing
 
-**Test categories:**
-
-```bash
-# Unit tests (no external dependencies)
-make test-unit
-
-# Integration tests (require cluster)
-make test-integration
-
-# End-to-end tests (full workflow)
-make test-e2e
-
-# All tests
-make test
-```
+See the [test guide](docs/04-development/testing.md) for categories and [test targets](.make/test.mk) for commands. Use
+a dedicated cluster for end-to-end tests.
 
 **Writing tests:**
 
@@ -189,15 +135,13 @@ Closes #123
 1. **Fork the repository** on GitHub
 1. **Create a feature branch** from `master`
 1. **Make your changes** with clear commits
-1. **Run tests**: `make test`
+1. **Run tests** using the [testing guide](docs/04-development/testing.md)
 1. **Push to your fork**: `git push origin feature/my-feature`
 1. **Create Pull Request** on GitHub
 
 **PR Requirements:**
 
-- ✅ All tests pass (`make test`)
-- ✅ Code is linted (`make lint-fix`)
-- ✅ Type checking passes (`make check`)
+- ✅ All tests, lint and type checks pass
 - ✅ Documentation updated if needed
 - ✅ Changelog entry added (if user-facing)
 
@@ -299,29 +243,9 @@ ______________________________________________________________________
 
 ## Development Commands Reference
 
-```bash
-# Setup
-make setup          # Complete environment setup
-
-# Code Quality (fast → strict)
-make check          # Quick syntax + type check
-make lint-fix       # Auto-fix issues
-make lint-strict    # Strict linting
-
-# Testing (fast → comprehensive)
-make test-quick     # Fast unit tests only
-make test-unit      # All unit tests
-make test           # Full test suite
-make test-coverage  # With coverage report
-
-# CI Simulation
-make ci             # Run full CI checks
-make ci-fix         # CI with auto-fix
-
-# Build
-make build          # Build package
-make clean          # Clean build artifacts
-```
+See the [Makefile](Makefile) for native targets and [CI declaration](dva.yml) for supervised checks. The
+[developer guide](docs/04-development/README.md#ci-%ED%91%9C%EC%A4%80-%EC%A7%84%EC%9E%85%EC%A0%90) describes how to
+inspect the selected plan.
 
 ______________________________________________________________________
 
@@ -448,5 +372,5 @@ Your contributions help make Kubernetes deployment automation better for everyon
 
 **Document Version**: 1.0
 **Last Updated**: 2025-12-01
-**SBKube Version**: 0.9.1
+**SBKube Version**: [project metadata](pyproject.toml)
 ```

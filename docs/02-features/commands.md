@@ -361,13 +361,10 @@ K3s 관리자 파일과 내장 kubectl 동작은 [K3s CLI 문서](https://docs.k
 `sbkube access init --print -f sbkube.yaml`은 내장 매니페스트 8개만 YAML로 출력한다. TTY나 관리자 파일을 요구하지 않고, 클러스터에 접속하거나 로컬 자격증명 파일을 쓰지
 않는다.
 
-`--readonly-only`는 읽기 전용 매니페스트 6개만 만들고 deployer 계정과 바인딩을
-생성하지 않는다. `--print`와 함께 미리 볼 수 있다. 적용 시 토큰은 설정한 `token_dir`의
-컨텍스트 이름 하위 디렉터리에 보관하며, 기존 토큰이 다른 클러스터의 것일 가능성이
-있으면 중단한다. 사람용 TTY와 배포 게이트는 그대로 적용된다.
-지속적으로 읽기 전용을 강제하려면 `settings.access.readonly_only: true`를 설정한다.
-이 설정은 옵션 없이 실행한 init에도 적용되고 deployer 발급과 회수를 거부한다.
-`--readonly-only` 옵션만 지정한 경우 설정 파일은 변경되지 않는다.
+`--readonly-only`는 읽기 전용 매니페스트 6개만 만들고 deployer 계정과 바인딩을 생성하지 않는다. `--print`와 함께 미리 볼 수 있다. 적용 시 토큰은 설정한 `token_dir`의
+컨텍스트 이름 하위 디렉터리에 보관하며, 기존 토큰이 다른 클러스터의 것일 가능성이 있으면 중단한다. 사람용 TTY와 배포 게이트는 그대로 적용된다. 지속적으로 읽기 전용을 강제하려면
+`settings.access.readonly_only: true`를 설정한다. 이 설정은 옵션 없이 실행한 init에도 적용되고 deployer 발급과 회수를 거부한다. `--readonly-only` 옵션만
+지정한 경우 설정 파일은 변경되지 않는다.
 
 `--print` 없이 실행하면 사람용 TTY 검사와 `access-init` 배포 게이트를 통과해야 한다. 노드 실행 설정이 있으면 기존 SSH hostname·서버 CA 검사를 사용하고, 없으면 로컬 관리자
 kubeconfig를 쓴다. 읽기 전용·deployer kubeconfig 경로와 context, HTTPS 서버 CA를 모두 준비해야 한다.
@@ -560,9 +557,6 @@ sbkube --kubeconfig ~/.kube/polypia-cluster-deploy --context polypia-cluster \
 
 ## 터널 전송 경로
 
-클러스터 터널 설정의 `default_via`는 기본 전송 방식을 지정한다. 값은 `via`에
-등록되어야 한다. 생략하면 기존 `direct`를 사용한다. `--direct`, `--wg`, `--cf`,
-`--cf-tcp`는 명시적 선택이며 서로 함께 사용할 수 없다. 연결 실패 시 다른 방식으로
-자동 전환하지 않는다. `sbkube access tunnel status CLUSTER --json`은 관리되는 리스너의
-프로세스와 포트를 확인한 뒤 `via`를 반환한다. 관리되지 않는 리스너의 `via`는 null이다.
-이 상태는 API 응답이나 원격 호스트 신원을 증명하지 않는다.
+클러스터 터널 설정의 `default_via`는 기본 전송 방식을 지정한다. 값은 `via`에 등록되어야 한다. 생략하면 기존 `direct`를 사용한다. `--direct`, `--wg`, `--cf`,
+`--cf-tcp`는 명시적 선택이며 서로 함께 사용할 수 없다. 연결 실패 시 다른 방식으로 자동 전환하지 않는다. `sbkube access tunnel status CLUSTER --json`은 관리되는
+리스너의 프로세스와 포트를 확인한 뒤 `via`를 반환한다. 관리되지 않는 리스너의 `via`는 null이다. 이 상태는 API 응답이나 원격 호스트 신원을 증명하지 않는다.

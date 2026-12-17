@@ -42,6 +42,28 @@ def test_unmanaged_listener_is_reported_busy(tmp_path, monkeypatch):
     assert "busy (unmanaged)" in result.output
 
 
+def test_default_transport_and_explicit_direct(tmp_path, monkeypatch):
+    configure(tmp_path, monkeypatch, via=["direct", "wg"], default_via="wg")
+    monkeypatch.setattr(access_tunnel, "_listening", lambda port: True)
+    runner = CliRunner()
+    for flags in ([], ["--direct"]):
+        result = runner.invoke(access_tunnel.tunnel, ["up", "demo", *flags])
+        assert "already in use" in result.output
+    result = runner.invoke(access_tunnel.tunnel, ["up", "demo", "--direct", "--wg"])
+    assert "Choose only one" in result.output
+    configure(tmp_path, monkeypatch, default_via="wg")
+    result = runner.invoke(access_tunnel.tunnel, ["up", "demo"])
+    assert "invalid default transport" in result.output
+
+
+def test_json_status_refuses_to_label_unmanaged_listener(tmp_path, monkeypatch):
+    configure(tmp_path, monkeypatch)
+    monkeypatch.setattr(access_tunnel, "_listening", lambda port: True)
+    result = CliRunner().invoke(access_tunnel.tunnel, ["status", "demo", "--json"])
+    assert result.exit_code == 0
+    assert json.loads(result.output)[0]["via"] is None
+
+
 def test_unrelated_listener_is_not_accepted_as_own(tmp_path, monkeypatch):
     configure(tmp_path, monkeypatch)
     monkeypatch.setattr(access_tunnel, "_listening", lambda port: False)

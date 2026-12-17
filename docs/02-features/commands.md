@@ -549,3 +549,12 @@ sbkube --kubeconfig ~/.kube/polypia-cluster-agent --context polypia-cluster \
 sbkube --kubeconfig ~/.kube/polypia-cluster-deploy --context polypia-cluster \
   access route --cluster polypia-cluster --via tunnel
 ```
+
+## 터널 전송 경로
+
+클러스터 터널 설정의 `default_via`는 기본 전송 방식을 지정한다. 값은 `via`에
+등록되어야 한다. 생략하면 기존 `direct`를 사용한다. `--direct`, `--wg`, `--cf`,
+`--cf-tcp`는 명시적 선택이며 서로 함께 사용할 수 없다. 연결 실패 시 다른 방식으로
+자동 전환하지 않는다. `sbkube access tunnel status CLUSTER --json`은 관리되는 리스너의
+프로세스와 포트를 확인한 뒤 `via`를 반환한다. 관리되지 않는 리스너의 `via`는 null이다.
+이 상태는 API 응답이나 원격 호스트 신원을 증명하지 않는다.

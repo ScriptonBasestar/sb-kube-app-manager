@@ -68,6 +68,9 @@ def _route(cluster: str) -> dict:
         for item in via
     ):
         raise click.ClickException(f"{cluster}: invalid transports")
+    default_via = route.get("default_via")
+    if default_via is not None and (not isinstance(default_via, str) or default_via not in via):
+        raise click.ClickException(f"{cluster}: invalid default transport")
     if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
         raise click.ClickException(f"{cluster}: invalid local port")
     return route
@@ -206,8 +209,10 @@ def list_tunnels() -> None:
 
 @tunnel.command()
 @click.argument("cluster", required=False)
-def status(cluster: str | None) -> None:
+@click.option("--json", "json_output", is_flag=True)
+def status(cluster: str | None, json_output: bool) -> None:
     names = [cluster] if cluster else sorted(_config())
+    reports = []
     for name in names:
         route = _route(name)
         with _locked(name) as state:
@@ -219,26 +224,38 @@ def status(cluster: str | None) -> None:
                         f"{name}: recorded process does not own its listener"
                     )
                 state_text = f"open (managed, port {record['port']})"
+                transport = record.get("via")
+                if (transport not in route["via"] or record["port"] != port
+                        or record.get("ssh") != route["ssh"] or record.get("remote") != route["remote"]
+                        or record.get("cf_tcp_hostname") != route.get("cf_tcp_hostname")):
+                    raise click.ClickException(f"{name}: recorded tunnel does not match configured route")
             else:
                 state_text = "busy (unmanaged)" if _listening(port) else "closed"
-            click.echo(f"{name} 127.0.0.1:{port} {state_text}")
+                transport = None
+            reports.append({"cluster": name, "port": port, "state": state_text,
+                            "via": transport, "managed_open": record is not None})
+            if not json_output:
+                click.echo(f"{name} 127.0.0.1:{port} {state_text} via={transport or '-'}")
+    if json_output:
+        click.echo(json.dumps(reports))
 
 
 @tunnel.command()
 @click.argument("cluster")
+@click.option("--direct", is_flag=True)
 @click.option("--cf", "cf", is_flag=True)
 @click.option("--wg", "wg", is_flag=True)
 @click.option("--cf-tcp", "cf_tcp", is_flag=True)
-def up(cluster: str, cf: bool, wg: bool, cf_tcp: bool) -> None:
+def up(cluster: str, direct: bool, cf: bool, wg: bool, cf_tcp: bool) -> None:
     selected = [
         name
-        for name, enabled in (("cf", cf), ("wg", wg), ("cf-tcp", cf_tcp))
+        for name, enabled in (("direct", direct), ("cf", cf), ("wg", wg), ("cf-tcp", cf_tcp))
         if enabled
     ]
     if len(selected) > 1:
         raise click.UsageError("Choose only one transport")
-    via = selected[0] if selected else "direct"
     route = _route(cluster)
+    via = selected[0] if selected else route.get("default_via", "direct")
     if via not in route["via"]:
         raise click.UsageError(f"{cluster} does not support {via}")
     port = route["local_port"]

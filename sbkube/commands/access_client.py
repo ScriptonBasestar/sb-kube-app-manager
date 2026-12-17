@@ -150,8 +150,10 @@ def doctor(ctx: click.Context, cluster: str, via: str) -> None:
             with socket.create_connection(("127.0.0.1", port), timeout=2):
                 pass
         except OSError as exc:
+            preferred = _route(cluster).get("default_via", "direct")
             raise click.ClickException(
-                f"Tunnel listener is unavailable at {server}; run sbkube access tunnel up {cluster}."
+                f"Tunnel listener is unavailable at {server}; run sbkube access tunnel up {cluster} "
+                f"(configured default: {preferred})."
             ) from exc
     result = _run([*args, "--request-timeout=8s", "get", "--raw=/readyz"])
     if result.returncode:

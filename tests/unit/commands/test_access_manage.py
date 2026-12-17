@@ -174,6 +174,48 @@ def test_init_refuses_non_tty_before_cluster_calls(env: dict[str, Path]) -> None
     run.assert_not_called()
 
 
+def test_readonly_policy_persists_across_init_issue_and_revoke(
+    env: dict[str, Path],
+) -> None:
+    config = yaml.safe_load(env["config"].read_text())
+    config["settings"]["access"]["readonly_only"] = True
+    env["config"].write_text(yaml.safe_dump(config))
+    calls: list[list[str]] = []
+    with (
+        patch(TTY, return_value=True),
+        patch("subprocess.run", side_effect=_init_run(calls)),
+    ):
+        printed = _access(env, "init", "--print")
+        assert printed.exit_code == 0
+        assert "cluster-admin" not in printed.output
+        for _ in range(2):
+            result = _access(env, "init")
+            assert result.exit_code == 0, result.output
+        token = env["token_dir"] / CTX / "readonly.token"
+        assert token.read_text().strip() == SENTINEL
+        assert not env["deployer"].exists()
+        assert not (env["token_dir"] / "deploy.token").exists()
+        before = len(calls)
+        denied = _access(env, "revoke", "--profile", "all")
+        assert denied.exit_code != 0
+        assert _access(env, "issue").exit_code != 0
+        assert len(calls) == before
+
+
+def test_readonly_init_refuses_token_without_matching_kubeconfig(
+    env: dict[str, Path],
+) -> None:
+    token_dir = env["token_dir"] / CTX
+    token_dir.mkdir(parents=True, mode=0o700)
+    token = token_dir / "readonly.token"
+    token.write_text("existing")
+    with patch(TTY, return_value=True), patch("subprocess.run") as run:
+        result = _access(env, "init", "--readonly-only")
+    assert result.exit_code != 0
+    assert token.read_text() == "existing"
+    run.assert_not_called()
+
+
 def test_init_local_admin_writes_private_credentials_without_token_leak(
     env: dict[str, Path], caplog: pytest.LogCaptureFixture
 ) -> None:

@@ -365,6 +365,9 @@ K3s 관리자 파일과 내장 kubectl 동작은 [K3s CLI 문서](https://docs.k
 생성하지 않는다. `--print`와 함께 미리 볼 수 있다. 적용 시 토큰은 설정한 `token_dir`의
 컨텍스트 이름 하위 디렉터리에 보관하며, 기존 토큰이 다른 클러스터의 것일 가능성이
 있으면 중단한다. 사람용 TTY와 배포 게이트는 그대로 적용된다.
+지속적으로 읽기 전용을 강제하려면 `settings.access.readonly_only: true`를 설정한다.
+이 설정은 옵션 없이 실행한 init에도 적용되고 deployer 발급과 회수를 거부한다.
+`--readonly-only` 옵션만 지정한 경우 설정 파일은 변경되지 않는다.
 
 `--print` 없이 실행하면 사람용 TTY 검사와 `access-init` 배포 게이트를 통과해야 한다. 노드 실행 설정이 있으면 기존 SSH hostname·서버 CA 검사를 사용하고, 없으면 로컬 관리자
 kubeconfig를 쓴다. 읽기 전용·deployer kubeconfig 경로와 context, HTTPS 서버 CA를 모두 준비해야 한다.

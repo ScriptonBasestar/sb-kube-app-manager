@@ -245,6 +245,10 @@ class AccessSettings(ConfigBaseModel):
 
     """
 
+    readonly_only: bool = Field(
+        default=False, description="Never provision or issue deployer credentials"
+    )
+
     issue_via: Literal["direct", "tunnel"] = Field(
         default="direct",
         description="API route for the post-issuance deployer permission check",

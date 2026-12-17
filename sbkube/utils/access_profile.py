@@ -297,6 +297,10 @@ def select_profile(
             "inherited HELM_KUBE override conflicts with auto_profile"
         )
     mutating = command_name in MUTATING_PROFILE_COMMANDS
+    if mutating and access.readonly_only:
+        raise AccessProfileError(
+            "readonly-only configuration cannot select a deployer profile"
+        )
     profile = access.deployer if mutating else access.readonly
     renewal = "issue" if mutating else "init"
     if not profile.kubeconfig or not settings.kubeconfig_context:

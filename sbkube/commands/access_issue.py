@@ -84,6 +84,10 @@ def issue(
     """
     require_human_terminal("sbkube access issue", _is_interactive)
     settings, access = _require_access(config_file)
+    if access.readonly_only:
+        raise click.ClickException(
+            "readonly-only configuration cannot issue deployer credentials"
+        )
     obj = ctx.obj or {}
     deployer = access.deployer
     if deployer.kubeconfig is None:

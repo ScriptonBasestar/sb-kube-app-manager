@@ -9,6 +9,7 @@ import yaml
 from sbkube.commands.access import DEFAULT_CONFIG_FILE, _require_access, console
 from sbkube.utils.access_issue import (
     TokenIssueError,
+    build_deployer_kubeconfig,
     dump_kubeconfig,
     ensure_private_dir,
     overwrite_problem,
@@ -59,6 +60,7 @@ def init_cmd(
 ) -> None:
     """RBAC과 읽기 전용 kubeconfig를 초기화합니다(사람 전용)."""
     settings, access = _require_access(config_file)
+    readonly_only = readonly_only or access.readonly_only
     try:
         manifests = yaml.safe_dump_all(
             access_manifests(access, readonly_only=readonly_only), sort_keys=False
@@ -97,8 +99,15 @@ def init_cmd(
                 _, old_cluster = context_cluster(
                     read_kubeconfig(readonly_path), session.context, readonly_path
                 )
+                generated = build_deployer_kubeconfig(
+                    session.data,
+                    session.context,
+                    session.source,
+                    token_path,
+                    readonly_user_name(session.context),
+                )
                 _, new_cluster = context_cluster(
-                    session.data, session.context, session.source
+                    generated, session.context, readonly_path
                 )
                 if old_cluster != new_cluster:
                     raise TokenIssueError(
@@ -166,6 +175,10 @@ def revoke_cmd(ctx: click.Context, profile: str, config_file: Path) -> None:
     """읽기 전용 Secret 삭제 또는 deployer SA 재생성으로 토큰을 회수합니다."""
     require_human_terminal("sbkube access revoke", _is_interactive)
     settings, access = _require_access(config_file)
+    if access.readonly_only and profile in {"deployer", "all"}:
+        raise click.ClickException(
+            "readonly-only configuration cannot revoke deployer credentials"
+        )
     completed: list[str] = []
     try:
         session = admin_session(settings, access, ctx.obj or {})

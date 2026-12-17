@@ -124,7 +124,9 @@ def _extra_rule(rule: AccessPolicyRule) -> dict[str, Any]:
     return {key: value for key, value in rendered.items() if value}
 
 
-def access_manifests(access: AccessSettings) -> list[dict[str, Any]]:
+def access_manifests(
+    access: AccessSettings, readonly_only: bool = False
+) -> list[dict[str, Any]]:
     """Return a deterministic, apply-safe manifest sequence for access initialization."""
     readonly = access.readonly.service_account
     deployer = access.deployer.service_account
@@ -140,7 +142,7 @@ def access_manifests(access: AccessSettings) -> list[dict[str, Any]]:
     rules = list(deepcopy(_CLUSTER_RULES))
     rules.extend(_extra_rule(rule) for rule in access.readonly.extra_rules)
     role_name = f"{readonly}-cluster"
-    return [
+    resources = [
         {
             "apiVersion": "v1",
             "kind": "Namespace",
@@ -168,6 +170,14 @@ def access_manifests(access: AccessSettings) -> list[dict[str, Any]]:
             "rules": list(rules),
         },
         _binding(role_name, role_name, readonly_subject),
-        service_account_manifest(access, "deployer"),
-        _binding(deployer, "cluster-admin", _subject(deployer, access.namespace)),
     ]
+    if not readonly_only:
+        resources.extend(
+            (
+                service_account_manifest(access, "deployer"),
+                _binding(
+                    deployer, "cluster-admin", _subject(deployer, access.namespace)
+                ),
+            )
+        )
+    return resources

@@ -100,6 +100,20 @@ def _access(env: dict[str, Path], command: str, *args: str):
     )
 
 
+def test_print_readonly_only_never_contains_deployer_or_cluster_admin(env):
+    result = _access(env, "init", "--readonly-only", "--print")
+    assert result.exit_code == 0, result.output
+    resources = list(yaml.safe_load_all(result.output))
+    assert len(resources) == 6
+    assert all(
+        resource.get("roleRef", {}).get("name") != "cluster-admin"
+        for resource in resources
+    )
+    assert all(
+        resource["metadata"]["name"] != "agent-deployer" for resource in resources
+    )
+
+
 def _secret() -> str:
     return json.dumps(
         {

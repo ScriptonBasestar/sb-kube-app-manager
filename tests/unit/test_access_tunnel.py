@@ -2,6 +2,7 @@
 
 import json
 import signal
+import subprocess
 
 from click.testing import CliRunner
 
@@ -111,3 +112,88 @@ def test_down_uses_recorded_identity_when_config_removed(tmp_path, monkeypatch):
     assert result.exit_code == 0
     assert signals == [(12345, signal.SIGTERM)]
     assert not (state_dir / "demo.json").exists()
+
+
+def test_identity_uses_c_locale_and_untruncated_command(monkeypatch):
+    monkeypatch.setenv("LC_ALL", "ko_KR.UTF-8")
+
+    def run(argv, **kwargs):
+        assert "-ww" in argv
+        assert kwargs["env"]["LC_ALL"] == "C"
+        return subprocess.CompletedProcess(argv, 0, "stable identity\n")
+
+    monkeypatch.setattr(access_tunnel.subprocess, "run", run)
+    assert access_tunnel._identity(12345) == "stable identity"
+
+
+def test_korean_legacy_record_survives_status_and_down_waits_for_exit(
+    tmp_path, monkeypatch
+):
+    configure(tmp_path, monkeypatch)
+    directory = tmp_path / "sbkube/tunnels"
+    directory.mkdir(parents=True)
+    path = directory / "demo.json"
+    old = "2026년 12월 13일 일요일 13시 46분 49초 ssh -N demo"
+    canonical = "Sun Dec 13 13:46:49 2026 ssh -N demo"
+    text = json.dumps(
+        {
+            "pid": 12345,
+            "identity": old,
+            "port": 17101,
+            "via": "direct",
+            "ssh": "cluster-host",
+            "remote": "192.0.2.1:6443",
+        }
+    )
+    path.write_text(text)
+    signals = []
+    polls = []
+
+    def identity(pid, *, locale="C"):
+        assert pid == 12345
+        if signals:
+            polls.append(pid)
+            return canonical if len(polls) == 1 else None
+        return old if locale == "ko_KR.UTF-8" else canonical
+
+    monkeypatch.setattr(access_tunnel, "_identity", identity)
+    monkeypatch.setattr(access_tunnel, "_owned_listener", lambda pid, port: True)
+    monkeypatch.setattr(
+        access_tunnel.os, "kill", lambda pid, sig: signals.append((pid, sig))
+    )
+    monkeypatch.setattr(access_tunnel.time, "sleep", lambda _: None)
+    runner = CliRunner()
+    result = runner.invoke(access_tunnel.tunnel, ["status", "demo", "--json"])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output)[0]["managed_open"] is True
+    assert path.read_text() == text
+    assert not signals
+    result = runner.invoke(access_tunnel.tunnel, ["down", "demo"])
+    assert result.exit_code == 0, result.output
+    assert signals == [(12345, signal.SIGTERM)]
+    assert polls == [12345, 12345]
+    assert not path.exists()
+
+
+def test_changed_identity_never_signals_or_removes_state(tmp_path, monkeypatch):
+    configure(tmp_path, monkeypatch)
+    directory = tmp_path / "sbkube/tunnels"
+    directory.mkdir(parents=True)
+    path = directory / "demo.json"
+    signals = []
+    monkeypatch.setattr(access_tunnel.os, "kill", lambda *args: signals.append(args))
+    for extra, values in [
+        ({}, ["current", "current", "different"]),
+        ({}, ["current", "current", "legacy", "replacement"]),
+        ({"identity_format": "ps-c-wide-v1"}, ["current"]),
+    ]:
+        text = json.dumps(dict(pid=12345, identity="legacy", **extra))
+        path.write_text(text)
+        replies = iter(values)
+        monkeypatch.setattr(
+            access_tunnel, "_identity", lambda *a, replies=replies, **kw: next(replies)
+        )
+        result = CliRunner().invoke(access_tunnel.tunnel, ["down", "demo"])
+        assert "Stale or changed" in result.output
+        assert path.read_text() == text
+        assert not signals

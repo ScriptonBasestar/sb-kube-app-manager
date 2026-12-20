@@ -104,9 +104,11 @@ def _locked(cluster: str) -> Iterator[Path]:
             fcntl.flock(lock, fcntl.LOCK_UN)
 
 
-def _identity(pid: int) -> str | None:
+def _identity(pid: int, *, locale: str | None = "C") -> str | None:
+    # lstart uses the caller's locale by default. Never accept a truncated argv.
     result = subprocess.run(
-        ["ps", "-p", str(pid), "-o", "lstart=", "-o", "command="],
+        ["ps", "-ww", "-p", str(pid), "-o", "lstart=", "-o", "command="],
+        env={**os.environ, "LC_ALL": locale} if locale else None,
         capture_output=True,
         text=True,
         check=False,
@@ -132,6 +134,15 @@ def _record(path: Path) -> dict | None:
         if actual is None:
             path.unlink()
             return None
+        if actual != identity and "identity_format" not in record:
+            # Older macOS records used the creating shell's date format. Match
+            # the complete legacy identity and recheck the original process.
+            legacy_match = any(
+                _identity(pid, locale=lang) == identity for lang in (None, "ko_KR.UTF-8")
+            )
+            if legacy_match and _identity(pid) == actual:
+                # Keep the file intact. down() polls using the canonical format.
+                return {**record, "identity": actual}
         if actual != identity:
             raise click.ClickException(
                 f"Stale or changed tunnel process identity in {path}; inspect it before removal"
@@ -353,6 +364,7 @@ def up(cluster: str, direct: bool, cf: bool, wg: bool, cf_tcp: bool) -> None:
                         {
                             "pid": process.pid,
                             "identity": identity,
+                            "identity_format": "ps-c-wide-v1",
                             "port": port,
                             "via": via,
                             "ssh": route["ssh"],

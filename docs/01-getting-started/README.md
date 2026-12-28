@@ -410,7 +410,7 @@ ______________________________________________________________________
 
 ### Explore Examples
 
-- **[Example Scenarios](../06-examples/)** - Real-world deployment patterns
+- **[Example Scenarios](../../examples/README.md)** - Real-world deployment patterns
 - **[examples/ Directory](../../examples/)** - Runnable examples
 
 ### Get Help

@@ -30,42 +30,10 @@ ______________________________________________________________________
 
 ### 1. 🚀 시작하기 - 첫 번째 배포
 
-**파일**: [../01-getting-started/README.md](../01-getting-started/README.md)
+**난이도**: ⭐ 초급 · **소요 시간**: 10–15분
 
-**난이도**: ⭐ 초급
-
-**소요 시간**: 10-15분
-
-**학습 목표**:
-
-- SBKube 프로젝트 초기화
-- 첫 번째 애플리케이션 배포 (Grafana)
-- 배포 상태 확인 및 히스토리 조회
-- 애플리케이션 업그레이드 및 삭제
-
-**사전 요구사항**:
-
-- Kubernetes 클러스터 (Kind/Minikube/K3s)
-- Helm v3 설치
-- kubectl 설치
-
-**핵심 개념**:
-
-- `sbkube init` - 프로젝트 초기화
-- `sbkube apply` - 통합 배포 워크플로우
-- `config.yaml`, `sources.yaml` 설정 파일 구조
-- `sbkube history`, `sbkube rollback` - 배포 상태 관리
-
-**시작하기**:
-
-```bash
-# 튜토리얼 디렉토리 생성
-mkdir my-first-sbkube-project
-cd my-first-sbkube-project
-
-# 튜토리얼 파일 열기
-cat docs/01-getting-started/README.md
-```
+Kubernetes 클러스터와 Helm, kubectl을 준비합니다. 프로젝트 초기화부터 첫 애플리케이션의
+배포와 상태 확인까지 [시작 가이드](../01-getting-started/README.md)의 순서대로 진행합니다.
 
 ______________________________________________________________________
 

@@ -64,7 +64,7 @@ mkdir my-first-sbkube-project
 cd my-first-sbkube-project
 
 # 튜토리얼 파일 열기
-cat docs/08-tutorials/01-getting-started.md
+cat docs/01-getting-started/README.md
 ```
 
 ______________________________________________________________________
@@ -86,7 +86,7 @@ ______________________________________________________________________
 
 **사전 요구사항**:
 
-- [01-getting-started.md](01-getting-started.md) 완료
+- [시작하기](../01-getting-started/README.md) 완료
 - Kubernetes 기본 개념 이해
 
 **핵심 개념**:
@@ -161,7 +161,7 @@ ______________________________________________________________________
 
 **사전 요구사항**:
 
-- [01-getting-started.md](01-getting-started.md) 완료
+- [시작하기](../01-getting-started/README.md) 완료
 - Helm 차트 구조 이해
 - YAML 문법 숙지
 
@@ -184,7 +184,7 @@ ______________________________________________________________________
 
 ### 5. 🔧 문제 해결 가이드
 
-**파일**: [05-troubleshooting.md](05-troubleshooting.md)
+**파일**: [문제 해결](../07-troubleshooting/README.md)
 
 **난이도**: ⭐⭐ 중급 (참조용)
 
@@ -199,7 +199,7 @@ ______________________________________________________________________
 
 **사전 요구사항**:
 
-- [01-getting-started.md](01-getting-started.md) 완료
+- [시작하기](../01-getting-started/README.md) 완료
 - 기본적인 Kubernetes 디버깅 경험
 
 **주요 섹션**:
@@ -377,14 +377,14 @@ ______________________________________________________________________
 
 ### 초급자 (Kubernetes 경험 < 6개월)
 
-1. **01-getting-started.md**부터 순서대로 진행
+1. [시작하기](../01-getting-started/README.md)부터 순서대로 진행
 1. 각 명령어를 직접 실행하면서 출력 확인
 1. `kubectl get pods -w`로 Pod 상태 변화 관찰
-1. 문제 발생 시 **05-troubleshooting.md** 참조
+1. 문제 발생 시 [문제 해결](../07-troubleshooting/README.md) 참조
 
 ### 중급자 (Kubernetes 경험 6개월-1년)
 
-1. **01-getting-started.md**는 빠르게 훑어보기
+1. [시작하기](../01-getting-started/README.md)는 빠르게 훑어보기
 1. **02-multi-app-deployment.md**에 집중
 1. **03-production-deployment.md**의 Best Practice 학습
 1. **04-customization.md**로 고급 기능 익히기
@@ -393,8 +393,8 @@ ______________________________________________________________________
 
 1. **03-production-deployment.md**부터 시작
 1. **04-customization.md**의 고급 패턴 학습
-1. 실제 프로젝트에 적용하며 **05-troubleshooting.md** 참조
-1. 추가 기능은 [메인 문서](../README.md) 참조
+1. 실제 프로젝트에 적용하며 [문제 해결](../07-troubleshooting/README.md) 참조
+1. 추가 기능은 [메인 문서](../INDEX.md) 참조
 
 ______________________________________________________________________
 
@@ -427,7 +427,7 @@ ______________________________________________________________________
 튜토리얼을 모두 완료했다면:
 
 1. **실제 프로젝트에 적용**: 개발/스테이징 환경에서 SBKube 사용
-1. **고급 기능 탐색**: [전체 문서](../README.md) 읽기
+1. **고급 기능 탐색**: [전체 문서](../INDEX.md) 읽기
 1. **커뮤니티 참여**: [GitHub Issues](https://github.com/your-org/sbkube/issues)에서 피드백 공유
 1. **기여하기**: [CONTRIBUTING.md](../../CONTRIBUTING.md)를 읽고 기여 방법 확인
 

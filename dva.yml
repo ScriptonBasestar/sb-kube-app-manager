@@ -47,6 +47,7 @@ ci:
         depends_on: [lint]
 
   full:
+    admission: {mode: when-policy-configured, class: heavy, priority: background, wait_timeout: 5m}
     description: "SBKube 린트와 테스트 커버리지 검사"
     timeout: 10m
     steps:

@@ -257,12 +257,11 @@ global_values:  # Inline values (higher priority)
        environment: production
    ```
 
-1. After mapping the settings into `sbkube.yaml`, replace `myapp` with the app to inspect.
-
-   ```bash
-   sbkube template -f sbkube.yaml --app myapp
-   # Check rendered YAML for cluster global values
-   ```
+1. For the legacy configuration, compare the rendered chart values with the cluster settings
+   in `sources.yaml` beside the app configuration. The [template command](../../sbkube/commands/template.py)
+   reads cluster global values from that file even when you specify `-f sbkube.yaml`.
+   Matching output does not verify the conversion. Keep the original files until you have
+   independently checked how the target configuration supplies these values.
 
 **See:** [config-schema.md](config-schema.md), [examples/cluster-global-values/](../../examples/cluster-global-values/)
 

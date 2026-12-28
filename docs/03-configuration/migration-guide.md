@@ -10,8 +10,8 @@ ______________________________________________________________________
 
 ## TL;DR
 
-- **Current Version**: v0.11.0
-- **Latest Stable**: v0.11.0
+- Run `sbkube version` to check the installed package. For this checkout, see `project.version` in [pyproject.toml](../../pyproject.toml).
+- Check [published releases](https://pypi.org/project/sbkube/#history) before choosing an upgrade target.
 - **Major Changes**: v0.11.0 (unified apply workflow), v0.10.0 (unified config), v0.7.1 (cluster global values)
 - **Migration Path**: Manual conversion to unified `sbkube.yaml` (v0.11.0 기준)
 - **Recommended Format**: `sbkube.yaml` (unified config)
@@ -25,19 +25,14 @@ ______________________________________________________________________
 
 ## Quick Migration (v0.11.0+)
 
-Convert your legacy configuration to the new unified format:
+Back up the original files, then [map the settings and apps](#configuration-mapping) into
+`sbkube.yaml` by hand. Check the selected cluster context before previewing the result.
 
 ```bash
-# 1) 기존 파일 백업
-cp sources.yaml sources.yaml.bak
-cp config.yaml config.yaml.bak
-
-# 2) sbkube.yaml 작성 후 검증
-sbkube validate
-
-# 3) 통합 포맷 dry-run 검증
 sbkube apply -f sbkube.yaml --dry-run
 ```
+
+For legacy file checks and phase selection, see the [general procedure](#general-migration-process).
 
 ______________________________________________________________________
 
@@ -85,87 +80,43 @@ ______________________________________________________________________
 
 ### Migration to v0.11.0
 
-이전 multi-phase 서브커맨드는 제거되었으며, 다음 명령으로 전환하세요.
-
-```bash
-# Old (removed)
-sbkube apply -f sbkube.yaml
-
-# New
-sbkube apply -f sbkube.yaml
-sbkube apply -f sbkube.yaml --phase p2-data
-sbkube apply -f sbkube.yaml --dry-run
-```
+Use [apply](../../sbkube/commands/apply.py) for both single-phase and multi-phase configurations.
+The [migrate command](../../sbkube/commands/migrate.py) handles Helm field ownership.
+It does not convert configuration files.
 
 ### Pre-Migration Checklist
 
-1. **Backup Configuration**:
+1. Check the [installed version](#q-how-do-i-check-my-current-version) and review the
+   [release history](../../CHANGELOG.md) for changes between your starting and target versions.
+1. Preserve a separate backup of the original configuration and any state you need to restore.
+1. For a split configuration, [validate](../../sbkube/commands/validate.py) each legacy file before conversion.
 
    ```bash
-   cp -r config/ config.backup/
-   cp sources.yaml sources.yaml.backup
-   ```
-
-1. **Check Current Version**:
-
-   ```bash
-   sbkube version
-   ```
-
-1. **Review Changelog**:
-
-   ```bash
-   cat CHANGELOG.md | head -50
+   sbkube validate sources.yaml
+   sbkube validate config.yaml
    ```
 
 ### Migration Steps
 
-1. **Validate Current Config**:
+1. Follow the [configuration mapping](#configuration-mapping) and check the resulting
+   [schema](config-schema.md).
+1. Run the [unified preview](#quick-migration-v0110). To preview a single phase and its dependencies,
+   replace `p2-data` with a phase from your configuration.
 
    ```bash
-   sbkube validate --app-dir <path>
-   ```
-
-1. **Convert Configuration**:
-
-   ```bash
-   # Legacy 파일 백업
-   cp <path>/sources.yaml <path>/sources.yaml.bak
-   cp <path>/config.yaml <path>/config.yaml.bak
-
-   # sbkube.yaml 작성 후 dry-run 검증
-   sbkube apply -f <path>/sbkube.yaml --dry-run
-   ```
-
-1. **Test Deployment**:
-
-   ```bash
-   sbkube apply --dry-run --namespace test
+   sbkube apply -f sbkube.yaml --phase p2-data --dry-run
    ```
 
 ### Post-Migration Verification
 
-1. **Check Doctor**:
-
-   ```bash
-   sbkube doctor
-   ```
-
-1. **Run Tests**:
-
-   ```bash
-   make test-quick
-   ```
-
-1. **Deploy to Staging**:
-
-   ```bash
-   sbkube deploy --profile staging --dry-run
-   ```
-
-______________________________________________________________________
+Run `sbkube doctor` to diagnose the environment. Check the preview against the intended
+cluster, namespace, apps and phases before deploying. For source changes follow the
+[development checks](../04-development/README.md).
 
 ## Version-Specific Guides
+
+The sections below describe changes at the named releases. For current commands,
+use the [general procedure](#general-migration-process).
 
 ### Migration to v0.10.0
 
@@ -181,38 +132,10 @@ with warnings)
 
 #### Migration Steps
 
-**1. Convert Legacy Files to `sbkube.yaml`**
+Follow the [general procedure](#general-migration-process) to back up, convert and preview the files.
+The mapping below describes what to copy into the unified file.
 
-```bash
-# Back up legacy files
-cp sources.yaml sources.yaml.bak
-cp config.yaml config.yaml.bak
-
-# Validate legacy config before conversion
-sbkube validate
-```
-
-**2. Review the Generated File**
-
-수동 전환 시 다음 항목을 매핑합니다:
-
-- `sources.yaml` settings → `settings` section
-- `config.yaml` apps → `apps` section
-- legacy phase file phases → `phases` section
-
-**3. Verify the Configuration**
-
-```bash
-sbkube apply -f sbkube.yaml --dry-run
-```
-
-**4. Test with Dry-Run**
-
-```bash
-sbkube apply -f sbkube.yaml --dry-run
-```
-
-**5. Remove Legacy Files (Optional)**
+**Archive legacy files (optional)**
 
 After verifying the migration:
 
@@ -334,10 +257,10 @@ global_values:  # Inline values (higher priority)
        environment: production
    ```
 
-1. Verify values inheritance:
+1. After mapping the settings into `sbkube.yaml`, replace `myapp` with the app to inspect.
 
    ```bash
-   sbkube template --app-dir <path> --app <app-name>
+   sbkube template -f sbkube.yaml --app myapp
    # Check rendered YAML for cluster global values
    ```
 
@@ -370,10 +293,10 @@ apps:
 
 1. Add `helm_label_injection: false` to those apps
 
-1. Re-deploy:
+1. Preview the converted example before redeploying.
 
    ```bash
-   sbkube apply --app-dir <path> --app <app-name>
+   sbkube apply -f sbkube.yaml --app authelia --dry-run
    ```
 
 **3. Enhanced Error Messages**
@@ -614,8 +537,7 @@ sbkube state history
 cp <path>/sources.yaml <path>/sources.yaml.bak
 cp <path>/config.yaml <path>/config.yaml.bak
 
-# 2) Convert to sbkube.yaml and validate
-sbkube validate
+# 2) After manual conversion, preview the unified file
 sbkube apply -f <path>/sbkube.yaml --dry-run
 ```
 
@@ -918,19 +840,12 @@ sbkube version
 
 ### Q: Can I skip versions during upgrade?
 
-Yes, but review all intermediate breaking changes. The migration tool handles multi-version jumps.
+Review the breaking changes for every intervening release. Follow the applicable conversion steps and preview the result before deploying.
 
 ### Q: What if migration fails?
 
-1. Restore from backup:
-
-   ```bash
-   cp config.yaml.backup config.yaml
-   ```
-
-1. Manually fix issues based on error messages
-
-1. Use `sbkube validate` to check configuration
+Keep the failed configuration and error details. Compare against the backup, correct the mapping
+and repeat the [preview](#quick-migration-v0110). If you need to revert, follow the rollback guidance below.
 
 ### Q: How to handle OCI registries?
 
@@ -974,28 +889,9 @@ apps:
 
 ### Q: How to rollback a migration?
 
-1. **Downgrade SBKube**:
-
-   ```bash
-   uv pip install sbkube==0.4.9  # or desired version
-   ```
-
-1. **Restore configuration**:
-
-   ```bash
-   cp config.yaml.backup config.yaml
-   ```
-
-1. **For v0.5.0 directory changes**:
-
-   ```bash
-   # Move directories back
-   mv .sbkube/charts ./
-   mv .sbkube/repos ./
-   mv .sbkube/build ./
-   mv .sbkube/rendered ./
-   rm -rf .sbkube
-   ```
+Preserve the current configuration and state before restoring the matching backup.
+Check compatibility with the installed version and review the preview before applying.
+Restoring local files does not undo changes already made to a cluster.
 
 ### Q: CI/CD pipeline updates needed?
 
@@ -1041,35 +937,17 @@ helm_sources:
 
 ### Issue: Migration command not found
 
-**Cause**: Running older version
-
-**Solution**: Update SBKube:
-
-```bash
-uv pip install --upgrade sbkube
-sbkube version  # Should show 0.6.0+
-```
+Check `sbkube version` and `sbkube --help` in the environment you intend to use.
+For configuration conversion, follow the [manual steps](#general-migration-process).
 
 ### Issue: State database errors
 
-**Cause**: Corrupted state in v0.6.0+
-
-**Solution**: Reset state:
-
-```bash
-rm -f .sbkube/state.db
-sbkube doctor  # Reinitialize
-```
-
-______________________________________________________________________
+Preserve the database and record the exact error before attempting recovery.
+[Doctor](../../sbkube/commands/doctor.py) checks the environment and does not rebuild the database.
 
 ## Need Help?
 
 - **Documentation**: [docs/](../)
 - **Examples**: [examples/](../../examples/)
-- **Issues**: [GitHub Issues](https://github.com/ScriptonBasestar-io/sb-kube-app-manager/issues)
+- **Issues**: [GitHub Issues](https://github.com/ScriptonBasestar/sb-kube-app-manager/issues)
 - **Changelog**: [CHANGELOG.md](../../CHANGELOG.md)
-
-______________________________________________________________________
-
-**Document Version**: 1.0 **Last Updated**: 2025-01-04 **Target Version**: v0.6.1+

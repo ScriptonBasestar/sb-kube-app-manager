@@ -446,3 +446,73 @@ def test_rollback_list_bypasses_profile_and_target_id_does_not_become_path(
     assert selected is not None
     assert selected.owner == config
     assert selected.kubeconfig == deployer
+
+
+@pytest.mark.parametrize("connected", [True, False])
+def test_deploy_tunnel_pins_route_and_preserves_identity(
+    tmp_path: Path, connected: bool
+) -> None:
+    from sbkube.utils.access_profile import profile_environment
+    from sbkube.utils.cli_check import check_cluster_connectivity
+    from sbkube.utils.cluster_config import apply_cluster_config_to_command
+
+    config, _, deployer = _profiles(tmp_path)
+    original = deployer.read_bytes()
+
+    def callback(**kwargs: Any) -> None:
+        profile = current_profile()
+        assert profile is not None and profile.kubeconfig == deployer
+        assert profile.identity["server"] == "https://home:6443"
+        with patch("sbkube.utils.cli_check.budgeted_run") as run:
+            run.return_value.returncode = 0 if connected else 1
+            run.return_value.stderr = "connection refused"
+            ok, _ = check_cluster_connectivity(
+                kubeconfig=str(deployer), kubecontext="home"
+            )
+            assert ok is connected
+            run.assert_called_once()
+            assert run.call_args.args[0][-4:] == [
+                "--server",
+                "https://127.0.0.1:18443",
+                "--tls-server-name",
+                "home",
+            ]
+        for client, flag, tls in [
+            ("helm", "--kube-apiserver", "--kube-tls-server-name"),
+            ("kubectl", "--server", "--tls-server-name"),
+        ]:
+            argv = apply_cluster_config_to_command([client, "get"], None, None)
+            assert argv[-4:] == [flag, "https://127.0.0.1:18443", tls, "home"]
+            with pytest.raises(AccessProfileError, match="conflict"):
+                apply_cluster_config_to_command(
+                    [client, flag + "=https://other"], None, None
+                )
+        with pytest.raises(AccessProfileError, match="raw commands"):
+            profile_environment({})
+
+    command = click.Command("deploy", callback=callback)
+    install_profile(command)
+    with (
+        click.Context(command, obj={}),
+        patch(
+            "sbkube.commands.access_client._route", return_value={"local_port": 18443}
+        ) as route,
+    ):
+        assert command.callback is not None
+        command.callback(config_file=str(config), via="tunnel")
+        route.assert_called_once_with("home")
+    assert current_profile() is None
+    assert deployer.read_bytes() == original
+
+
+def test_deploy_tunnel_requires_auto_profile(tmp_path: Path) -> None:
+    config, readonly, deployer = _profiles(tmp_path)
+    _config(tmp_path, readonly, deployer, auto_profile=False)
+    command = click.Command("deploy", callback=lambda **kwargs: pytest.fail("called"))
+    install_profile(command)
+    with (
+        click.Context(command, obj={}),
+        pytest.raises(AccessProfileError, match="auto_profile"),
+    ):
+        assert command.callback is not None
+        command.callback(config_file=str(config), via="tunnel")

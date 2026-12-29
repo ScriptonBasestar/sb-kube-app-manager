@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from sbkube.models.sources_model import SourceScheme
-from sbkube.utils.access_profile import current_profile, profile_cluster
+from sbkube.utils.access_profile import current_profile, profile_cluster, route_command
 
 if TYPE_CHECKING:
     from sbkube.utils.output_manager import OutputManager
@@ -57,7 +57,7 @@ def apply_cluster_config_to_command(
         if context:
             cmd.extend(["--context", context])
 
-    return cmd
+    return route_command(cmd)
 
 
 def resolve_cluster_config(

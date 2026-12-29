@@ -11,15 +11,21 @@ import json
 import math
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 import click
 
+from sbkube.commands.access_client import api_route
 from sbkube.models.unified_config_model import UnifiedSettings
 from sbkube.utils.access_issue import TokenIssueError, same_file
-from sbkube.utils.access_kubeconfig import KubeconfigError, entries, read_kubeconfig
+from sbkube.utils.access_kubeconfig import (
+    KubeconfigError,
+    context_cluster,
+    entries,
+    read_kubeconfig,
+)
 from sbkube.utils.cluster_identity import cluster_identity
 from sbkube.utils.config_inheritance import find_workspace_root
 from sbkube.utils.file_loader import load_config_file
@@ -45,6 +51,7 @@ class SelectedProfile:
     legacy_kubeconfig: Path | None
     owner: Path
     principal: str
+    tunnel: tuple[str, str] | None = None
 
     def resolve(self, kubeconfig: str | None, context: str | None) -> tuple[str, str]:
         """Replace credentials while refusing a child's different cluster target."""
@@ -86,6 +93,54 @@ def profile_cluster(
     return selected.resolve(kubeconfig, context) if selected else (kubeconfig, context)
 
 
+def _with_tunnel(profile: SelectedProfile) -> SelectedProfile:
+    """Resolve once per invocation, leaving gate and rollback identity intact."""
+    path = profile.kubeconfig
+    try:
+        name, cluster = context_cluster(read_kubeconfig(path), profile.context, path)
+    except KubeconfigError as exc:
+        raise AccessProfileError(str(exc)) from exc
+    if cluster.get("proxy-url"):
+        raise AccessProfileError("a kubeconfig proxy conflicts with tunnel routing")
+    flags, server = api_route(
+        path, profile.context, name.removesuffix("-tunnel"), "tunnel"
+    )
+    return replace(
+        profile, tunnel=(server, flags[flags.index("--tls-server-name") + 1])
+    )
+
+
+def route_command(cmd: list[str]) -> list[str]:
+    """Pin typed clients to the selected transport without changing credentials."""
+    selected = current_profile()
+    if selected is None or selected.tunnel is None:
+        return cmd
+    server, tls_name = selected.tunnel
+    if cmd[0] == "kubectl":
+        endpoint, tls = "--server", "--tls-server-name"
+    elif cmd[0] == "helm":
+        endpoint, tls = "--kube-apiserver", "--kube-tls-server-name"
+    else:
+        return cmd
+    if any(
+        arg.split("=", 1)[0]
+        in {
+            endpoint,
+            tls,
+            "--insecure-skip-tls-verify",
+            "--kube-insecure-skip-tls-verify",
+            "--certificate-authority",
+            "--kube-ca-file",
+        }
+        or (cmd[0] == "kubectl" and arg.startswith("-s"))
+        or arg == "--"
+        for arg in cmd
+    ):
+        raise AccessProfileError("client options conflict with tunnel routing")
+    cmd.extend([endpoint, server, tls, tls_name])
+    return cmd
+
+
 def profile_environment(
     environment: dict[str, str], explicit_environment: dict | None = None
 ) -> dict[str, str]:
@@ -95,6 +150,8 @@ def profile_environment(
     if selected is None:
         return child_environment
 
+    if selected.tunnel is not None:
+        raise AccessProfileError("raw commands cannot enforce tunnel routing")
     if os.pathsep in str(selected.kubeconfig):
         raise AccessProfileError(
             "selected access kubeconfig must name exactly one file for raw command execution"
@@ -370,6 +427,12 @@ def install_profile(command: click.Command) -> None:
             selected.resolve(obj.get("kubeconfig"), obj.get("context"))
         else:
             selected = select_profile(command.name or "", kwargs, obj)
+        if command.name == "deploy" and kwargs.get("via") == "tunnel":
+            if selected is None or current_profile() is not None:
+                raise AccessProfileError(
+                    "deploy --via tunnel requires standalone auto_profile"
+                )
+            selected = _with_tunnel(selected)
         if selected is None:
             return callback(*args, **kwargs)
         previous = {

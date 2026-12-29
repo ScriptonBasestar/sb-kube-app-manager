@@ -1398,6 +1398,7 @@ def deploy_hook_app(
 
 
 @click.command(name="deploy")
+@click.option("--via", type=click.Choice(["tunnel"]), help="Use the registered API tunnel with auto_profile. Raw commands are unsupported.")
 @target_options
 @click.option(
     "--app",
@@ -1430,6 +1431,7 @@ def cmd(
     dry_run: bool,
     helm_deadline: int | None = None,
     deadline: int | None = None,
+    via: str | None = None,
 ) -> None:
     """SBKube deploy 명령어.
 
@@ -1443,6 +1445,10 @@ def cmd(
     helm_deadline_at = time.monotonic() + helm_deadline if helm_deadline is not None else None
 
     # Use shared OutputManager from parent command, or create own if standalone
+    if via == "tunnel":
+        profile = current_profile()
+        if profile is None or profile.tunnel is None:
+            raise click.UsageError("deploy --via tunnel requires automatic profile selection")
     shared_output = ctx.obj.get("output")
     output_format = ctx.obj.get("format", "human")
     output = shared_output or OutputManager(format_type=output_format)

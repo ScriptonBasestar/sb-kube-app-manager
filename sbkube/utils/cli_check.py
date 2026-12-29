@@ -8,6 +8,7 @@ from sbkube.exceptions import (
     CliToolNotFoundError,
     KubernetesConnectionError,
 )
+from sbkube.utils.access_profile import route_command
 from sbkube.utils.deploy_deadline import DeployDeadlineExceeded, budgeted_run
 from sbkube.utils.logger import logger
 
@@ -189,7 +190,7 @@ def check_cluster_connectivity(
             cmd.extend(["--context", kubecontext])
 
         result = budgeted_run(
-            cmd,
+            route_command(cmd),
             check=False,
             capture_output=True,
             text=True,

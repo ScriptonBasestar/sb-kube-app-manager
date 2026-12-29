@@ -10,7 +10,8 @@ ______________________________________________________________________
 
 ## TL;DR
 
-- Run `sbkube version` to check the installed package. For this checkout, see `project.version` in [pyproject.toml](../../pyproject.toml).
+- Run `sbkube version` to check the installed package. For this checkout, see `project.version` in
+  [pyproject.toml](../../pyproject.toml).
 - Check [published releases](https://pypi.org/project/sbkube/#history) before choosing an upgrade target.
 - **Major Changes**: v0.11.0 (unified apply workflow), v0.10.0 (unified config), v0.7.1 (cluster global values)
 - **Migration Path**: Manual conversion to unified `sbkube.yaml` (v0.11.0 기준)
@@ -25,8 +26,8 @@ ______________________________________________________________________
 
 ## Quick Migration (v0.11.0+)
 
-Back up the original files, then [map the settings and apps](#configuration-mapping) into
-`sbkube.yaml` by hand. Check the selected cluster context before previewing the result.
+Back up the original files, then [map the settings and apps](#configuration-mapping) into `sbkube.yaml` by hand. Check
+the selected cluster context before previewing the result.
 
 ```bash
 sbkube apply -f sbkube.yaml --dry-run
@@ -80,15 +81,17 @@ ______________________________________________________________________
 
 ### Migration to v0.11.0
 
-Use [apply](../../sbkube/commands/apply.py) for both single-phase and multi-phase configurations.
-The [migrate command](../../sbkube/commands/migrate.py) handles Helm field ownership.
-It does not convert configuration files.
+Use [apply](../../sbkube/commands/apply.py) for both single-phase and multi-phase configurations. The
+[migrate command](../../sbkube/commands/migrate.py) handles Helm field ownership. It does not convert configuration
+files.
 
 ### Pre-Migration Checklist
 
 1. Check the [installed version](#q-how-do-i-check-my-current-version) and review the
    [release history](../../CHANGELOG.md) for changes between your starting and target versions.
+
 1. Preserve a separate backup of the original configuration and any state you need to restore.
+
 1. For a split configuration, [validate](../../sbkube/commands/validate.py) each legacy file before conversion.
 
    ```bash
@@ -98,10 +101,10 @@ It does not convert configuration files.
 
 ### Migration Steps
 
-1. Follow the [configuration mapping](#configuration-mapping) and check the resulting
-   [schema](config-schema.md).
-1. Run the [unified preview](#quick-migration-v0110). To preview a single phase and its dependencies,
-   replace `p2-data` with a phase from your configuration.
+1. Follow the [configuration mapping](#configuration-mapping) and check the resulting [schema](config-schema.md).
+
+1. Run the [unified preview](#quick-migration-v0110). To preview a single phase and its dependencies, replace `p2-data`
+   with a phase from your configuration.
 
    ```bash
    sbkube apply -f sbkube.yaml --phase p2-data --dry-run
@@ -109,14 +112,13 @@ It does not convert configuration files.
 
 ### Post-Migration Verification
 
-Run `sbkube doctor` to diagnose the environment. Check the preview against the intended
-cluster, namespace, apps and phases before deploying. For source changes follow the
-[development checks](../04-development/README.md).
+Run `sbkube doctor` to diagnose the environment. Check the preview against the intended cluster, namespace, apps and
+phases before deploying. For source changes follow the [development checks](../04-development/README.md).
 
 ## Version-Specific Guides
 
-The sections below describe changes at the named releases. For current commands,
-use the [general procedure](#general-migration-process).
+The sections below describe changes at the named releases. For current commands, use the
+[general procedure](#general-migration-process).
 
 ### Migration to v0.10.0
 
@@ -132,8 +134,8 @@ with warnings)
 
 #### Migration Steps
 
-Follow the [general procedure](#general-migration-process) to back up, convert and preview the files.
-The mapping below describes what to copy into the unified file.
+Follow the [general procedure](#general-migration-process) to back up, convert and preview the files. The mapping below
+describes what to copy into the unified file.
 
 **Archive legacy files (optional)**
 
@@ -257,11 +259,10 @@ global_values:  # Inline values (higher priority)
        environment: production
    ```
 
-1. For the legacy configuration, compare the rendered chart values with the cluster settings
-   in `sources.yaml` beside the app configuration. The [template command](../../sbkube/commands/template.py)
-   reads cluster global values from that file even when you specify `-f sbkube.yaml`.
-   Matching output does not verify the conversion. Keep the original files until you have
-   independently checked how the target configuration supplies these values.
+1. For the legacy configuration, compare the rendered chart values with the cluster settings in `sources.yaml` beside
+   the app configuration. The [template command](../../sbkube/commands/template.py) reads cluster global values from
+   that file even when you specify `-f sbkube.yaml`. Matching output does not verify the conversion. Keep the original
+   files until you have independently checked how the target configuration supplies these values.
 
 **See:** [config-schema.md](config-schema.md), [examples/cluster-global-values/](../../examples/cluster-global-values/)
 
@@ -839,12 +840,13 @@ sbkube version
 
 ### Q: Can I skip versions during upgrade?
 
-Review the breaking changes for every intervening release. Follow the applicable conversion steps and preview the result before deploying.
+Review the breaking changes for every intervening release. Follow the applicable conversion steps and preview the result
+before deploying.
 
 ### Q: What if migration fails?
 
-Keep the failed configuration and error details. Compare against the backup, correct the mapping
-and repeat the [preview](#quick-migration-v0110). If you need to revert, follow the rollback guidance below.
+Keep the failed configuration and error details. Compare against the backup, correct the mapping and repeat the
+[preview](#quick-migration-v0110). If you need to revert, follow the rollback guidance below.
 
 ### Q: How to handle OCI registries?
 
@@ -888,9 +890,9 @@ apps:
 
 ### Q: How to rollback a migration?
 
-Preserve the current configuration and state before restoring the matching backup.
-Check compatibility with the installed version and review the preview before applying.
-Restoring local files does not undo changes already made to a cluster.
+Preserve the current configuration and state before restoring the matching backup. Check compatibility with the
+installed version and review the preview before applying. Restoring local files does not undo changes already made to a
+cluster.
 
 ### Q: CI/CD pipeline updates needed?
 
@@ -936,13 +938,13 @@ helm_sources:
 
 ### Issue: Migration command not found
 
-Check `sbkube version` and `sbkube --help` in the environment you intend to use.
-For configuration conversion, follow the [manual steps](#general-migration-process).
+Check `sbkube version` and `sbkube --help` in the environment you intend to use. For configuration conversion, follow
+the [manual steps](#general-migration-process).
 
 ### Issue: State database errors
 
-Preserve the database and record the exact error before attempting recovery.
-[Doctor](../../sbkube/commands/doctor.py) checks the environment and does not rebuild the database.
+Preserve the database and record the exact error before attempting recovery. [Doctor](../../sbkube/commands/doctor.py)
+checks the environment and does not rebuild the database.
 
 ## Need Help?
 

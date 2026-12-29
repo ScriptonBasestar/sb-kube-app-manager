@@ -59,7 +59,8 @@ environment and cluster prerequisites there before selecting a gate. For targete
 
 ### .sbkube Working Directory
 
-- [EnhancedBaseCommand](sbkube/utils/base_command.py) uses the directory containing `sources.yaml` when found, otherwise `BASE_DIR`.
+- [EnhancedBaseCommand](sbkube/utils/base_command.py) uses the directory containing `sources.yaml` when found, otherwise
+  `BASE_DIR`.
 - Contents: `charts/`, `repos/`, `build/`, `rendered/`
 - Git: never commit (`.gitignore`)
 
@@ -67,9 +68,9 @@ environment and cluster prerequisites there before selecting a gate. For targete
 
 ### Config Format
 
-Use unified `sbkube.yaml`. Follow the [schema and examples](docs/03-configuration/config-schema.md)
-for Helm charts such as `chart: grafana/grafana` and the [migration guide](docs/03-configuration/migration-guide.md)
-for older split configuration.
+Use unified `sbkube.yaml`. Follow the [schema and examples](docs/03-configuration/config-schema.md) for Helm charts such
+as `chart: grafana/grafana` and the [migration guide](docs/03-configuration/migration-guide.md) for older split
+configuration.
 
 ### Key Models
 
@@ -114,8 +115,8 @@ sbkube apply --log-level debug -v    # ❌ Error: cannot use together
 
 ### Errors
 
-Follow the [SbkubeError hierarchy](sbkube/exceptions.py).
-Handle `None` for unknown error types from [get_error_suggestions](sbkube/utils/error_suggestions.py).
+Follow the [SbkubeError hierarchy](sbkube/exceptions.py). Handle `None` for unknown error types from
+[get_error_suggestions](sbkube/utils/error_suggestions.py).
 
 ## 4. AI Agent Guidelines
 

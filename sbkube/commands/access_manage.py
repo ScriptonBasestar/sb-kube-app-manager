@@ -70,6 +70,8 @@ def init_cmd(
     if print_only:
         click.echo(manifests, nl=False)
         return
+    if access.deployer.scope is not None:
+        raise click.ClickException("scoped access supports init --print only")
     require_human_terminal("sbkube access init", _is_interactive)
     applied = False
     attempted = False
@@ -175,6 +177,8 @@ def revoke_cmd(ctx: click.Context, profile: str, config_file: Path) -> None:
     """읽기 전용 Secret 삭제 또는 deployer SA 재생성으로 토큰을 회수합니다."""
     require_human_terminal("sbkube access revoke", _is_interactive)
     settings, access = _require_access(config_file)
+    if access.deployer.scope is not None:
+        raise click.ClickException("scoped access does not support legacy revocation")
     if access.readonly_only and profile in {"deployer", "all"}:
         raise click.ClickException(
             "readonly-only configuration cannot revoke deployer credentials"

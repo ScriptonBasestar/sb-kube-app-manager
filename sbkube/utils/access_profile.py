@@ -17,9 +17,14 @@ from typing import Any
 
 import click
 
-from sbkube.commands.access_client import api_route
+from sbkube.commands.access_client import api_route, wireguard_route
 from sbkube.models.unified_config_model import UnifiedSettings
-from sbkube.utils.access_issue import TokenIssueError, same_file
+from sbkube.utils.access_issue import (
+    TOKEN_FILE_NAME,
+    TokenIssueError,
+    build_deployer_kubeconfig,
+    same_file,
+)
 from sbkube.utils.access_kubeconfig import (
     KubeconfigError,
     context_cluster,
@@ -302,7 +307,9 @@ def _credential_token(path: Path, context: str) -> str:
     )
 
 
-def _check_token(token: str, subject: str, require_expiry: bool, renewal: str) -> None:
+def check_token(
+    token: str, subject: str, require_expiry: bool, renewal: str, *, scoped: bool = False
+) -> None:
     """Inspect expiry locally; the API server still verifies signature and audience."""
     try:
         parts = token.split(".")
@@ -322,7 +329,10 @@ def _check_token(token: str, subject: str, require_expiry: bool, renewal: str) -
             or not math.isfinite(expires)
         ):
             raise ValueError
-        if expires <= time.time():
+        now = time.time()
+        if scoped and expires > now + 3600:
+            raise ValueError
+        if expires <= now:
             raise AccessProfileError(
                 f"access token has expired; run `sbkube access {renewal}`"
             )
@@ -375,23 +385,50 @@ def select_profile(
         )
     try:
         identity = cluster_identity(chosen, context)
-        if not access.readonly.kubeconfig:
-            raise AccessProfileError(
-                "readonly kubeconfig is required to identify the access cluster"
+        scoped = mutating and access.deployer.scope is not None
+        tunnel = None
+        if scoped:
+            if not settings.kubeconfig:
+                raise AccessProfileError("scoped access requires the configured issuer kubeconfig")
+            issuer = Path(settings.kubeconfig).expanduser()
+            baseline = cluster_identity(issuer, context)
+            tunnel = wireguard_route(issuer, context)
+            token_path = Path(access.token_dir).expanduser().absolute() / TOKEN_FILE_NAME
+            expected = build_deployer_kubeconfig(
+                read_kubeconfig(issuer), context, issuer, token_path
             )
-        baseline = cluster_identity(
-            Path(access.readonly.kubeconfig).expanduser(), context
-        )
-        if identity != baseline:
-            raise AccessProfileError(
-                "readonly and deployer profiles target different clusters"
+            expected["clusters"][0]["cluster"].update(
+                {"server": tunnel[0], "tls-server-name": tunnel[1]}
             )
+            if (
+                identity["ca_sha256"] != baseline["ca_sha256"]
+                or read_kubeconfig(chosen) != expected
+                or chosen.is_symlink()
+                or token_path.is_symlink()
+            ):
+                raise AccessProfileError(
+                    "scoped deployer does not match the registered tunnel and issuer CA"
+                )
+            identity = baseline
+        else:
+            if not access.readonly.kubeconfig:
+                raise AccessProfileError(
+                    "readonly kubeconfig is required to identify the access cluster"
+                )
+            baseline = cluster_identity(
+                Path(access.readonly.kubeconfig).expanduser(), context
+            )
+            if identity != baseline:
+                raise AccessProfileError(
+                    "readonly and deployer profiles target different clusters"
+                )
         token = _credential_token(chosen, context)
-        _check_token(
+        check_token(
             token,
             f"system:serviceaccount:{access.namespace}:{profile.service_account}",
             mutating,
             renewal,
+            scoped=scoped,
         )
         del token
     except (KubeconfigError, TokenIssueError) as e:
@@ -406,6 +443,7 @@ def select_profile(
         legacy,
         owner,
         f"system:serviceaccount:{access.namespace}:{profile.service_account}",
+        tunnel=tunnel,
     )
     for config_file in _configuration_chain(params):
         validate_profile_document(load_config_file(config_file), selected)
@@ -432,7 +470,8 @@ def install_profile(command: click.Command) -> None:
                 raise AccessProfileError(
                     "deploy --via tunnel requires standalone auto_profile"
                 )
-            selected = _with_tunnel(selected)
+            if selected.tunnel is None:
+                selected = _with_tunnel(selected)
         if selected is None:
             return callback(*args, **kwargs)
         previous = {

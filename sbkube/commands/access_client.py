@@ -8,10 +8,13 @@ from urllib.parse import urlsplit
 
 import click
 
-from sbkube.commands.access_tunnel import _route
+from sbkube.commands.access_tunnel import _route, require_wireguard_tunnel
+from sbkube.utils.access_admin import cluster_ca
+from sbkube.utils.access_issue import TokenIssueError
 from sbkube.utils.access_kubeconfig import (
     KubeconfigError,
     context_cluster,
+    entries,
     read_kubeconfig,
 )
 
@@ -96,6 +99,41 @@ def api_route(
         server = f"https://127.0.0.1:{port}{parsed.path}"
         args.extend(["--server", server, "--tls-server-name", tls_name])
     return args, server
+
+
+def wireguard_route(config_path: Path, context: str) -> tuple[str, str]:
+    """Resolve the registered listener and retain the source cluster's TLS identity."""
+    try:
+        config = read_kubeconfig(config_path)
+        name, cluster = context_cluster(config, context, config_path)
+        context_entry = next(row for row in entries(config, "contexts") if row.get("name") == context)
+        user_name = context_entry["context"].get("user")
+        users = [row.get("user") for row in entries(config, "users") if row.get("name") == user_name]
+        if (
+            not isinstance(user_name, str)
+            or not user_name
+            or len(users) != 1
+            or not isinstance(users[0], dict)
+            or not users[0]
+            or not set(users[0]) <= {
+                "client-certificate", "client-certificate-data", "client-key",
+                "client-key-data", "token", "tokenFile",
+            }
+        ):
+            raise click.ClickException("scoped access requires a local static issuer credential")
+        if cluster.get("proxy-url") or cluster.get("insecure-skip-tls-verify"):
+            raise click.ClickException("scoped access requires direct CA-authenticated TLS")
+        cluster_ca(cluster, config_path)
+    except (KubeconfigError, TokenIssueError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    registered = name.removesuffix("-tunnel")
+    port = require_wireguard_tunnel(registered)
+    flags, server = api_route(config_path, context, registered, "tunnel")
+    if name.endswith("-tunnel") and cluster["server"] != server:
+        raise click.ClickException("issuer tunnel context does not match the registered endpoint")
+    if server != f"https://127.0.0.1:{port}":
+        raise click.ClickException("scoped access requires the registered loopback endpoint")
+    return server, flags[flags.index("--tls-server-name") + 1]
 
 
 def _run(args: list[str]) -> subprocess.CompletedProcess[str]:

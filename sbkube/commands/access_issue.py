@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import click
 from rich.markup import escape
@@ -12,8 +13,12 @@ from sbkube.commands.access import (
     _require_access,
     console,
 )
-from sbkube.commands.access_client import api_route
-from sbkube.models.access_model import MIN_TOKEN_TTL_SECONDS, parse_go_duration_seconds
+from sbkube.commands.access_client import api_route, wireguard_route
+from sbkube.models.access_model import (
+    MIN_TOKEN_TTL_SECONDS,
+    AccessSettings,
+    parse_go_duration_seconds,
+)
 from sbkube.utils.access_admin import NodeAdmin, cluster_ca
 from sbkube.utils.access_checks import run_can_i
 from sbkube.utils.access_issue import (
@@ -38,6 +43,7 @@ from sbkube.utils.access_kubeconfig import (
     context_cluster,
     read_kubeconfig,
 )
+from sbkube.utils.access_profile import check_token
 from sbkube.utils.datetime_utils import utc_now_aware
 from sbkube.utils.deploy_gate import _is_interactive, require_human_terminal
 
@@ -54,11 +60,94 @@ def _validated_ttl(ttl: str) -> tuple[str, float]:
     return ttl, seconds
 
 
+def _verify_scope(
+    access: AccessSettings,
+    source: Path,
+    context: str,
+    config: Path,
+    endpoint: tuple[str, str],
+) -> None:
+    scope = access.deployer.scope
+    if scope is None:
+        raise TokenIssueError("missing deployment scope")
+    namespace = ("-n", scope.namespace)
+    deployment = f"deployments.apps/{scope.deployment}"
+    other_namespace = "default" if scope.namespace != "default" else "kube-system"
+    checks = (
+        (("get", deployment, *namespace), "yes"),
+        (("patch", deployment, *namespace), "yes"),
+        (("get", "deployments.apps", *namespace), "no"),
+        (("patch", "deployments.apps", *namespace), "no"),
+        (("create", "deployments.apps", *namespace), "no"),
+        (("patch", deployment, "-A"), "no"),
+        (("patch", deployment, "-n", other_namespace), "no"),
+        (("delete", deployment, *namespace), "no"),
+        (("get", "secrets", *namespace), "no"),
+        (("create", "rolebindings.rbac.authorization.k8s.io", *namespace), "no"),
+        (("create", "serviceaccounts", "--subresource=token", "-n", access.namespace), "no"),
+        (("*", "*", "-A"), "no"),
+    )
+    route_args = ("--server", endpoint[0], "--tls-server-name", endpoint[1])
+    for question, expected in checks:
+        if wireguard_route(source, context) != endpoint:
+            raise TokenIssueError(
+                "WireGuard endpoint changed during scoped verification"
+            )
+        result = run_can_i(config, context, question, route_args=route_args)
+        if result.answer != expected:
+            raise TokenIssueError(f"scope check failed for {' '.join(question)}")
+
+
+def _issue_scoped(
+    access: AccessSettings,
+    admin: Path,
+    context: str,
+    kubeconfig: dict,
+    deployer_path: Path,
+    token_path: Path,
+    duration: str,
+) -> None:
+    """Validate a temporary credential before publishing either configured file."""
+    endpoint = wireguard_route(admin, context)
+    cluster = kubeconfig["clusters"][0]["cluster"]
+    cluster.update({"server": endpoint[0], "tls-server-name": endpoint[1]})
+    if token_path.is_symlink() or deployer_path.is_symlink():
+        raise TokenIssueError("scoped credential paths cannot be symlinks")
+    if token_path.exists() and not deployer_path.exists():
+        raise TokenIssueError("existing scoped token has no matching kubeconfig")
+    if deployer_path.exists() and read_kubeconfig(deployer_path) != kubeconfig:
+        raise TokenIssueError("existing scoped kubeconfig targets a different route")
+    ensure_private_dir(token_path.parent)
+    token = mint_token(
+        admin,
+        context,
+        access.namespace,
+        access.deployer.service_account,
+        duration,
+        route_args=("--server", endpoint[0], "--tls-server-name", endpoint[1]),
+    )
+    subject = (
+        f"system:serviceaccount:{access.namespace}:{access.deployer.service_account}"
+    )
+    check_token(token, subject, True, "issue", scoped=True)
+    with TemporaryDirectory(dir=token_path.parent) as directory:
+        probe = Path(directory) / "probe.yaml"
+        staged_token = Path(directory) / TOKEN_FILE_NAME
+        write_private_file(staged_token, token + "\n")
+        kubeconfig["users"][0]["user"]["tokenFile"] = str(staged_token)
+        write_private_file(probe, dump_kubeconfig(kubeconfig))
+        _verify_scope(access, admin, context, probe, endpoint)
+        check_token(token, subject, True, "issue", scoped=True)
+    kubeconfig["users"][0]["user"]["tokenFile"] = str(token_path)
+    write_private_file(deployer_path, dump_kubeconfig(kubeconfig))
+    write_private_file(token_path, token + "\n")
+
+
 @click.command(name="issue")
 @click.option(
     "--via",
     type=click.Choice(["direct", "tunnel"]),
-    help="권한 확인 경로 (기본: settings.access.issue_via).",
+    help="권한 확인 경로. 제한형 발급은 WireGuard 터널만 사용합니다.",
 )
 @click.option(
     "--ttl",
@@ -106,6 +195,20 @@ def issue(
             "no admin kubeconfig: set settings.kubeconfig or pass --kubeconfig."
         )
     duration, seconds = _validated_ttl(ttl if ttl is not None else deployer.token_ttl)
+
+    if deployer.scope is not None:
+        if (
+            via == "direct"
+            or seconds > 3600
+            or not settings.kubeconfig
+            or not settings.kubeconfig_context
+            or context != settings.kubeconfig_context
+            or not admin_setting
+            or not same_file(_expand(admin_setting), _expand(settings.kubeconfig))
+        ):
+            raise click.ClickException(
+                "scoped issuance requires the configured local issuer, tunnel and TTL <= 1h"
+            )
 
     admin = _expand(admin_setting) if admin_setting else None
     deployer_path = _expand(deployer.kubeconfig).absolute()
@@ -160,6 +263,19 @@ def issue(
         raise click.ClickException(str(e)) from e
     except TokenIssueError as e:
         raise click.ClickException(f"token not issued: {e}") from e
+
+    if deployer.scope is not None:
+        assert admin is not None
+        try:
+            _issue_scoped(
+                access, admin, context, kubeconfig, deployer_path, token_path, duration
+            )
+        except (TokenIssueError, KubeconfigError, OSError) as exc:
+            raise click.ClickException(f"scoped issuance failed: {exc}") from exc
+        console.print(
+            f"[green]verified scoped kubeconfig[/green] {escape(str(deployer_path))} (mode 600)"
+        )
+        return
 
     route_args: list[str] = []
     route = via or access.issue_via

@@ -218,6 +218,33 @@ def list_tunnels() -> None:
         )
 
 
+def _managed_transport(name: str, route: dict, state: Path) -> str | None:
+    record = _record(state)
+    if record is None:
+        return None
+    transport = record.get("via")
+    if (
+        transport not in route["via"]
+        or record.get("port") != route["local_port"]
+        or record.get("ssh") != route["ssh"]
+        or record.get("remote") != route["remote"]
+        or record.get("cf_tcp_hostname") != route.get("cf_tcp_hostname")
+    ):
+        raise click.ClickException(f"{name}: recorded tunnel does not match configured route")
+    if not _owned_listener(record["pid"], route["local_port"]):
+        raise click.ClickException(f"{name}: recorded process does not own its listener")
+    return transport
+
+
+def require_wireguard_tunnel(name: str) -> int:
+    """Verify the registered process and its listener without starting a tunnel."""
+    route = _route(name)
+    with _locked(name) as state:
+        if _managed_transport(name, route, state) != "wg":
+            raise click.ClickException(f"{name}: an active managed WireGuard tunnel is required")
+    return route["local_port"]
+
+
 @tunnel.command()
 @click.argument("cluster", required=False)
 @click.option("--json", "json_output", is_flag=True)
@@ -227,24 +254,14 @@ def status(cluster: str | None, json_output: bool) -> None:
     for name in names:
         route = _route(name)
         with _locked(name) as state:
-            record = _record(state)
+            transport = _managed_transport(name, route, state)
             port = route["local_port"]
-            if record:
-                if not _owned_listener(record["pid"], record["port"]):
-                    raise click.ClickException(
-                        f"{name}: recorded process does not own its listener"
-                    )
-                state_text = f"open (managed, port {record['port']})"
-                transport = record.get("via")
-                if (transport not in route["via"] or record["port"] != port
-                        or record.get("ssh") != route["ssh"] or record.get("remote") != route["remote"]
-                        or record.get("cf_tcp_hostname") != route.get("cf_tcp_hostname")):
-                    raise click.ClickException(f"{name}: recorded tunnel does not match configured route")
+            if transport is not None:
+                state_text = f"open (managed, port {port})"
             else:
                 state_text = "busy (unmanaged)" if _listening(port) else "closed"
-                transport = None
             reports.append({"cluster": name, "port": port, "state": state_text,
-                            "via": transport, "managed_open": record is not None})
+                            "via": transport, "managed_open": transport is not None})
             if not json_output:
                 click.echo(f"{name} 127.0.0.1:{port} {state_text} via={transport or '-'}")
     if json_output:

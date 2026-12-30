@@ -593,6 +593,34 @@ settings:
 | `access.deployer.kubeconfig`      | string | null                     | 배포 kubeconfig 경로                                                                                                                                                                    |
 | `access.deployer.token_ttl`       | string | `"1h"`                   | 발급 토큰 수명. `30m`, `1h`, `1h30m` 같은 Go 형식. 단위는 `h`·`m`·`s` 순서로 한 번씩만(`1h1h` 거부), 최소 `10m`(TokenRequest `expirationSeconds` ≥ 600)                                 |
 
+#### 단일 Deployment 범위
+
+기존 ServiceAccount 네임스페이스를 `access.namespace`에 지정하고, 대상은 `access.deployer.scope.namespace`와
+`access.deployer.scope.deployment`로 정합니다. 두 값은 DNS-1123 label입니다. 전용 ServiceAccount와 전용 토큰 디렉터리를 지정하고, 발급자는 로컬
+kubeconfig의 명시된 context에 결속합니다. 자동 프로필을 켜고 `issue_via: tunnel`을 지정합니다. 읽기 전용 프로필은 `status`를 사용할 때 별도로 설정합니다.
+
+```yaml
+settings:
+  kubeconfig: ~/.kube/issuer
+  kubeconfig_context: production
+  access:
+    namespace: agents
+    issue_via: tunnel
+    token_dir: ~/.kube/production-release
+    deployer:
+      service_account: release-bot
+      kubeconfig: ~/.kube/production-deploy
+      token_ttl: 30m
+      scope:
+        namespace: web
+        deployment: frontend
+```
+
+`scope`를 사용하면 `readonly_only: true`, `admin.ssh_host`, `auto_profile: false`와 1시간을 넘는 토큰 수명을 거부합니다. 발급자와 배포용 kubeconfig의
+경로는 분리합니다. 등록된 WireGuard 터널과 발급자의 HTTPS 서버 CA가 필요합니다.
+
+#### 기본 접근 설정
+
 - 모든 모델은 `extra="forbid"`라 알 수 없는 필드는 거부된다.
 - 노드 실행은 `access.admin: {ssh_host: operator@node-lan, expected_hostname: node1}`로 설정한다. 두 필드는 함께 지정하며 옵션·공백·셸 문법은 허용하지
   않는다. SSH 라우팅과 known_hosts는 운영자의 기존 설정이 소유하고, 실행은 BatchMode·StrictHostKeyChecking과 노드의 비대화형 `sudo -n k3s kubectl`을 쓴다.

@@ -157,6 +157,18 @@ class AccessReadonlySettings(ConfigBaseModel):
     ] = []
 
 
+class DeploymentScope(ConfigBaseModel):
+    """A single named Deployment in an existing namespace."""
+
+    namespace: str
+    deployment: str
+
+    @field_validator("namespace", "deployment")
+    @classmethod
+    def validate_target(cls, value: str) -> str:
+        return validate_dns_label(value, "deployment scope")
+
+
 class AccessDeployerSettings(ConfigBaseModel):
     """Deployer credential: ServiceAccount and short-lived token."""
 
@@ -185,6 +197,19 @@ class AccessDeployerSettings(ConfigBaseModel):
             description="Lifetime of an issued token (Go-style duration, e.g. 30m, 1h, 1h30m)",
         ),
     ] = "1h"
+
+    scope: DeploymentScope | None = Field(
+        default=None, description="Limit access to get and patch on one named Deployment"
+    )
+
+    @model_validator(mode="after")
+    def require_scoped_identity(self) -> "AccessDeployerSettings":
+        if self.scope is not None:
+            if self.service_account == "sbkube-deployer" or not self.kubeconfig:
+                raise ValueError("scoped access requires a dedicated ServiceAccount and kubeconfig")
+            if parse_go_duration_seconds(self.token_ttl) > 3600:
+                raise ValueError("scoped token_ttl cannot exceed 1h")
+        return self
 
     @field_validator("token_ttl")
     @classmethod
@@ -251,7 +276,7 @@ class AccessSettings(ConfigBaseModel):
 
     issue_via: Literal["direct", "tunnel"] = Field(
         default="direct",
-        description="API route for the post-issuance deployer permission check",
+        description="API route for permission checks and scoped token issuance",
     )
 
     auto_profile: Annotated[
@@ -303,6 +328,13 @@ class AccessSettings(ConfigBaseModel):
 
     @model_validator(mode="after")
     def require_distinct_service_accounts(self) -> "AccessSettings":
+        if self.deployer.scope is not None:
+            if self.readonly_only or self.admin.ssh_host or self.issue_via != "tunnel":
+                raise ValueError("scoped access requires a local issuer and tunnel routing")
+            if not self.auto_profile:
+                raise ValueError("scoped access requires auto_profile")
+            if self.token_dir == "~/.kube/agent-access":
+                raise ValueError("scoped access requires a dedicated token_dir")
         if self.readonly.service_account == self.deployer.service_account:
             raise ValueError("readonly and deployer service_account must be different")
         if self.deployer.service_account in {

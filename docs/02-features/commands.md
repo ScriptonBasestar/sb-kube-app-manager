@@ -311,6 +311,19 @@ sbkube access issue --ttl 30m -f sbkube.yaml
 sbkube access issue --via tunnel -f sbkube.yaml
 ```
 
+#### 단일 Deployment에 한정한 발급
+
+`settings.access.deployer.scope`를 설정하면 운영자는 `sbkube access init --print -f sbkube.yaml`로 전용 ServiceAccount와 대상 네임스페이스의
+Role·RoleBinding을 검토합니다. 두 네임스페이스와 승인된 권한이 클러스터에 준비된 뒤 운영자 터미널에서 `sbkube access issue -f sbkube.yaml`을 실행합니다.
+
+- 등록된 WireGuard 터널의 프로세스와 리스너를 확인한 뒤 같은 주소와 TLS 서버 이름으로 TokenRequest와 권한 검사를 실행합니다. 발급 수명은 10분 이상 1시간 이하입니다.
+- 임시 자격증명으로 지정 Deployment의 `get`·`patch`를 확인하고 다른 네임스페이스의 수정, Secret 조회, 권한 위임, 전체 관리자 권한 등 금지된 작업을 검사합니다. 검사가 실패하면 기존
+  파일을 유지합니다. 성공하면 발급한 토큰과 터널 전용 kubeconfig를 저장합니다.
+- 프로필 선택 시 발급자 설정과 생성한 kubeconfig의 CA 및 터널 주소를 대조합니다. 기존 자동 프로필의 명령별 권한은 클러스터 RBAC가 판정합니다. 제한형 프로필에서는 `access init`의 직접
+  적용과 `access revoke`를 거부합니다.
+
+#### 기본 발급
+
 - 발급 후 권한을 확인할 API 경로는 루트 `settings.access.issue_via`에서 정합니다. `direct`가 기본값이며, 이미 등록된 터널을 사용하는 환경에서는 `tunnel`을 지정합니다.
   명령에 `--via`를 지정하면 해당 실행에만 설정값보다 우선합니다.
 - 관리자 kubeconfig·context는 전역 `--kubeconfig`/`--context`, 없으면 `settings.kubeconfig`/ `kubeconfig_context`다.

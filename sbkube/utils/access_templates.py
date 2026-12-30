@@ -124,10 +124,44 @@ def _extra_rule(rule: AccessPolicyRule) -> dict[str, Any]:
     return {key: value for key, value in rendered.items() if value}
 
 
+def _scoped_manifests(access: AccessSettings) -> list[dict[str, Any]]:
+    scope = access.deployer.scope
+    if scope is None:
+        raise AccessTemplateError("missing deployment scope")
+    name = access.deployer.service_account
+    metadata = {"name": name, "namespace": scope.namespace}
+    group = "rbac.authorization.k8s.io"
+    return [
+        service_account_manifest(access, "deployer"),
+        {
+            "apiVersion": f"{group}/v1",
+            "kind": "Role",
+            "metadata": metadata.copy(),
+            "rules": [{
+                "apiGroups": ["apps"],
+                "resources": ["deployments"],
+                "resourceNames": [scope.deployment],
+                "verbs": ["get", "patch"],
+            }],
+        },
+        {
+            "apiVersion": f"{group}/v1",
+            "kind": "RoleBinding",
+            "metadata": metadata.copy(),
+            "roleRef": {"apiGroup": group, "kind": "Role", "name": name},
+            "subjects": [_subject(name, access.namespace)],
+        },
+    ]
+
+
 def access_manifests(
     access: AccessSettings, readonly_only: bool = False
 ) -> list[dict[str, Any]]:
     """Return a deterministic, apply-safe manifest sequence for access initialization."""
+    if access.deployer.scope is not None:
+        if readonly_only or access.readonly_only:
+            raise AccessTemplateError("scoped deployment cannot initialize readonly access")
+        return _scoped_manifests(access)
     readonly = access.readonly.service_account
     deployer = access.deployer.service_account
     if readonly == deployer:

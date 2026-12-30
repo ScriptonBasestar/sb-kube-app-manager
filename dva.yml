@@ -8,7 +8,7 @@ ci:
     structure:
       run: make check-structure
     cli-process-regressions:
-      run: uv run --offline --no-sync python -m pytest -q tests/unit/test_history_agent_process.py tests/unit/test_access_tunnel.py
+      run: uv run --offline --no-sync python -m pytest -q tests/unit/test_history_agent_process.py tests/unit/test_access_tunnel.py tests/unit/commands/test_access_scoped.py
     lint:
       run: make lint-check
     unit:

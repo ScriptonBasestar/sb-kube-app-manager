@@ -63,6 +63,8 @@ def mint_token(
     namespace: str,
     service_account: str,
     duration: str,
+    *,
+    route_args: tuple[str, ...] = (),
 ) -> str:
     """Request a ServiceAccount token with the admin credential.
 
@@ -76,6 +78,7 @@ def mint_token(
         str(admin),
         "--context",
         context,
+        *route_args,
         "-n",
         namespace,
         "create",
@@ -97,6 +100,8 @@ def mint_token(
     except subprocess.TimeoutExpired as e:
         raise TokenIssueError(f"kubectl timed out ({KUBECTL_TIMEOUT_SECONDS}s)") from e
     if proc.returncode != 0:
+        if route_args:
+            raise TokenIssueError(f"TokenRequest failed (kubectl exited {proc.returncode})")
         detail = (proc.stderr.strip().splitlines() or [""])[0][:200]
         raise TokenIssueError(detail or f"kubectl exited {proc.returncode}")
     return token_from_output(proc.stdout)

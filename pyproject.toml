@@ -67,7 +67,7 @@ dev = [
     "types-toml>=0.10.8",
     "types-requests>=2.31.0",
     "mdformat-gfm==1.0.0",
-    "mdformat-frontmatter==2.2.0",
+    "mdformat-frontmatter==2.3.0",
 ]
 test = [
     "pytest>=8.3.5",

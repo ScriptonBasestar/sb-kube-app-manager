@@ -12,7 +12,7 @@ ci:
     lint:
       run: make lint-check
     unit:
-      run: uv run --offline --no-sync python -m pytest -v tests/unit/ tests/test_imports.py --cov=sbkube --cov-report=xml --cov-report=html
+      run: uv run --frozen --group test python -m pytest -v tests/unit/ tests/test_imports.py --cov=sbkube --cov-report=xml --cov-report=html
     coverage:
       run: uv run --frozen --group test python -m pytest -v --cov=sbkube --cov-report=html --cov-report=term-missing
     access-tunnel-regressions:
@@ -42,7 +42,7 @@ ci:
 
   integrate:
     description: "통합 후보의 정적 검사와 단위 테스트"
-    # `ce task run-finish --route` queues this profile only with both keys set.
+    # `ce task run-finish --route` needs both keys in addition to `contract: standard`.
     queue_required_policy: all
     admission: {mode: when-policy-configured, class: heavy, priority: background, wait_timeout: 5m}
     timeout: 30m

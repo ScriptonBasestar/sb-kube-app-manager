@@ -940,7 +940,7 @@ def deploy_yaml_app(
                 output.print_error("Failed to apply", error=stderr)
                 return False
 
-        except DeployDeadlineExceeded:
+        except (DeployDeadlineExceeded, KubernetesConnectionError):
             raise
         except Exception as e:
             output.print_error(f"Failed to deploy YAML: {yaml_file}", error=str(e))

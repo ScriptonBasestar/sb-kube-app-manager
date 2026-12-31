@@ -28,6 +28,20 @@ _PINNED_ROUTE = {
     ],
 }
 
+_HELM_FIRST_APPS = (
+    "apps:\n"
+    "  web: {type: helm, chart: ./chart, namespace: demo}\n"
+    "  cm: {type: yaml, manifests: [cm.yaml], namespace: demo, depends_on: [web]}\n"
+)
+_YAML_FIRST_APPS = (
+    "apps:\n"
+    "  cm: {type: yaml, manifests: [cm.yaml], namespace: demo}\n"
+    "  web: {type: helm, chart: ./chart, namespace: demo, depends_on: [cm]}\n"
+)
+# Only the first matches a recognised connection error.
+_REFUSED = "dial tcp 127.0.0.1:18443: connect: connection refused"
+_EOF = "error: unexpected EOF"
+
 
 def _api_step(argv: list[str]) -> str | None:
     """Name a client call that reaches the API server; None for local-only calls."""
@@ -41,18 +55,15 @@ def _deploy_via_tunnel(
     monkeypatch: pytest.MonkeyPatch,
     *,
     tunnel_drops_at: str | None = None,
+    error: str = _REFUSED,
+    apps: str = _HELM_FIRST_APPS,
 ) -> tuple[Result, list[list[str]], Path]:
-    """Deploy a Helm app then a YAML app; the tunnel stays down once it drops."""
+    """Deploy a Helm and a YAML app; the tunnel stays down once it drops."""
     root = tmp_path / "root"
     (root / "chart").mkdir(parents=True)
     config, _, deployer = _profiles(root)
     with config.open("a") as stream:
-        stream.write(
-            "apps:\n"
-            "  web: {type: helm, chart: ./chart, namespace: demo}\n"
-            "  cm: {type: yaml, manifests: [cm.yaml], namespace: demo,"
-            " depends_on: [web]}\n"
-        )
+        stream.write(apps)
     (root / "chart" / "Chart.yaml").write_text(
         "apiVersion: v2\nname: web\nversion: 0.1.0\n"
     )
@@ -96,7 +107,6 @@ def _deploy_via_tunnel(
         step = _api_step(argv)
         dropped = dropped or (step is not None and step == tunnel_drops_at)
         if dropped and step is not None:
-            error = "dial tcp 127.0.0.1:18443: connect: connection refused"
             return subprocess.CompletedProcess(argv, 1, "", error)
         stdout = "REVISION: 1\n" if step == "helm upgrade" else ""
         return subprocess.CompletedProcess(argv, 0, stdout, "")
@@ -119,6 +129,9 @@ def _pinned_steps(calls: list[list[str]], deployer: Path) -> list[str]:
         assert argv[-4:] == route, argv
         assert argv.count(route[0]) == 1, argv
         assert argv[argv.index("--kubeconfig") + 1] == str(deployer), argv
+        context_flag = "--kube-context" if argv[0] == "helm" else "--context"
+        assert argv.count(context_flag) == 1, argv
+        assert argv[argv.index(context_flag) + 1] == "home", argv
         steps.append(step)
     return steps
 
@@ -138,11 +151,12 @@ def test_deploy_tunnel_cli_probe_and_applies_share_pinned_route(
     assert "App group 'root' deployed: 2/2 apps" in result.output
 
 
+@pytest.mark.parametrize("error", [_REFUSED, _EOF], ids=["refused", "eof"])
 def test_deploy_tunnel_cli_failed_probe_applies_nothing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: str
 ) -> None:
     result, calls, deployer = _deploy_via_tunnel(
-        tmp_path, monkeypatch, tunnel_drops_at="kubectl cluster-info"
+        tmp_path, monkeypatch, tunnel_drops_at="kubectl cluster-info", error=error
     )
 
     assert result.exit_code != 0
@@ -151,33 +165,54 @@ def test_deploy_tunnel_cli_failed_probe_applies_nothing(
     assert "App group" not in result.output
 
 
+# A failed namespace lookup reads as "missing", so creation is attempted. A
+# recognised connection error from an apply stops the group; EOF does not.
+_LOOKUP_LOST = ["kubectl get", "kubectl create", "kubectl apply"]
+_HELM_LOST = ["kubectl get", "helm upgrade"]
+_ALL_APPLIES = ["kubectl get", "helm upgrade", "kubectl apply"]
+
+
 @pytest.mark.parametrize(
-    ("drop_at", "steps", "deployed"),
+    ("drop_at", "error", "steps", "deployed"),
     [
-        # A lost Helm connection stops the group before the YAML app.
-        ("helm upgrade", ["kubectl cluster-info", "kubectl get", "helm upgrade"], 0),
-        (
-            "kubectl apply",
-            ["kubectl cluster-info", "kubectl get", "helm upgrade", "kubectl apply"],
-            1,
-        ),
+        pytest.param("kubectl get", _REFUSED, _LOOKUP_LOST, 0, id="lookup-refused"),
+        pytest.param("kubectl get", _EOF, _LOOKUP_LOST, 0, id="lookup-eof"),
+        pytest.param("helm upgrade", _REFUSED, _HELM_LOST, 0, id="helm-refused"),
+        pytest.param("helm upgrade", _EOF, _ALL_APPLIES, 0, id="helm-eof"),
+        pytest.param("kubectl apply", _REFUSED, _ALL_APPLIES, 1, id="yaml-refused"),
+        pytest.param("kubectl apply", _EOF, _ALL_APPLIES, 1, id="yaml-eof"),
     ],
 )
-def test_deploy_tunnel_cli_drop_during_apply_fails_without_fallback(
+def test_deploy_tunnel_cli_drop_after_probe_fails_without_fallback(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     drop_at: str,
+    error: str,
     steps: list[str],
     deployed: int,
 ) -> None:
     result, calls, deployer = _deploy_via_tunnel(
-        tmp_path, monkeypatch, tunnel_drops_at=drop_at
+        tmp_path, monkeypatch, tunnel_drops_at=drop_at, error=error
     )
 
     assert result.exit_code != 0
     assert isinstance(result.exception, SystemExit), result.output
     # One attempt per step: no retry and no other route.
-    assert _pinned_steps(calls, deployer) == steps
+    assert _pinned_steps(calls, deployer) == ["kubectl cluster-info", *steps]
     assert f"❌ App group 'root' deployed: {deployed}/2 apps" in result.output
     assert "✅ App group" not in result.output
     assert "YAML app deployed" not in result.output
+
+
+def test_deploy_tunnel_cli_lost_yaml_connection_stops_later_apps(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result, calls, deployer = _deploy_via_tunnel(
+        tmp_path, monkeypatch, tunnel_drops_at="kubectl apply", apps=_YAML_FIRST_APPS
+    )
+
+    assert result.exit_code != 0
+    assert isinstance(result.exception, SystemExit), result.output
+    # The Helm app behind the YAML app makes no lookup and no upgrade.
+    assert _pinned_steps(calls, deployer) == ["kubectl cluster-info", "kubectl apply"]
+    assert "❌ App group 'root' deployed: 0/2 apps" in result.output

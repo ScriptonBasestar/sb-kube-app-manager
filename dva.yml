@@ -42,6 +42,9 @@ ci:
 
   integrate:
     description: "통합 후보의 정적 검사와 단위 테스트"
+    # `ce task run-finish --route` queues this profile only with both keys set.
+    queue_required_policy: all
+    admission: {mode: when-policy-configured, class: heavy, priority: background, wait_timeout: 5m}
     timeout: 30m
     steps:
       - uses: lint

@@ -1867,11 +1867,13 @@ def cmd(
 
         check_deploy_deadline()
         # 이 앱 그룹 결과 출력
-        output.print_success(
+        group_complete = success_count >= total_count
+        report = output.print_success if group_complete else output.print_error
+        report(
             f"App group '{APP_CONFIG_DIR.name}' deployed: {success_count}/{total_count} apps"
         )
 
-        if success_count < total_count:
+        if not group_complete:
             overall_success = False
 
     # 전체 결과

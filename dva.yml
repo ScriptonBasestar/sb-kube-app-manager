@@ -14,7 +14,9 @@ ci:
     unit:
       run: uv run --offline --no-sync python -m pytest -v tests/unit/ tests/test_imports.py --cov=sbkube --cov-report=xml --cov-report=html
     coverage:
-      run: pytest -v --cov=sbkube --cov-report=html --cov-report=term-missing
+      run: uv run --frozen --group test python -m pytest -v --cov=sbkube --cov-report=html --cov-report=term-missing
+    access-tunnel-regressions:
+      run: uv run --frozen --group test python -m pytest -v --no-cov tests/unit/commands/test_deploy_tunnel_route.py tests/unit/utils/test_access_profile.py tests/unit/test_access_tunnel.py tests/unit/commands/test_access_scoped.py
     e2e:
       run: uv run --offline --no-sync python -m pytest -v tests/e2e/ -m e2e --cov=sbkube --cov-report=xml --cov-report=html
 
@@ -56,6 +58,12 @@ ci:
         depends_on: [lint]
 
   profiles:
+    access-tunnel:
+      description: 접근 프로필과 터널 배포 경로 회귀 검사
+      admission: {mode: when-policy-configured, class: light, priority: background, wait_timeout: 5m}
+      timeout: 5m
+      steps:
+        - uses: access-tunnel-regressions
     component-delivery:
       description: Check the sbkube CLI declaration and supplied delivery record offline
       timeout: 2m

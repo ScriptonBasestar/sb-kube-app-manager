@@ -18,9 +18,9 @@ dva ci commit --plan --json
 `component-delivery`는 선언과 전달 기록을 오프라인에서 확인하는 선택 프로필이다. `e2e`는 GitHub 테스트 워크플로의 E2E 범위를 실행하며 클러스터 관련 선행 조건은 해당 테스트 설정을
 따른다.
 
-테스트가 포함된 `commit`, `integrate`, `full`, `e2e` 실행은 프로젝트의 Python 3.14와 테스트 의존성이 필요하다. 저장소 루트에서
-`uv sync --locked --group test`로 가상환경을 준비한다. DVA는 의존성을 설치하지 않는다. 새 `integrate`와 `e2e` 단계는 준비된 환경을
-`uv run --offline --no-sync`로 호출한다. 기존 `full` 명령은 유지하므로 실행 전에 `.venv`를 활성화해야 한다.
+테스트가 포함된 `commit`, `integrate`, `full`, `e2e`, `access-tunnel` 실행은 프로젝트의 Python 3.14와 테스트 의존성이 필요하다. `full`의 커버리지 단계와
+`access-tunnel`은 `uv run --frozen --group test`로 잠금 파일의 의존성을 직접 동기화하므로 새 체크아웃에서도 실행할 수 있다. `commit`, `integrate`, `e2e`의
+테스트 단계는 `uv run --offline --no-sync`를 사용하므로 저장소 루트에서 `uv sync --locked --group test`로 가상환경을 먼저 준비한다.
 
 ### 코드 변경 점검
 

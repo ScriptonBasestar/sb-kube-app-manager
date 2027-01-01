@@ -116,15 +116,15 @@ ______________________________________________________________________
 3'. Command-level on_failure hooks (실패 시)
 ```
 
-`deploy` 중 클러스터 연결 오류가 감지되면 실패한 앱의 `on_deploy_failure`를 실행한 뒤 같은 그룹의 남은 앱은 배포하지 않습니다. 이때 클러스터에 접속하는 훅 명령은
-실패할 수 있으며, 명령 하나가 실패하면 같은 훅의 다음 명령은 실행되지 않으므로 알림처럼 클러스터가 필요 없는 명령을 먼저 두세요.
-터널을 쓰는 배포(`--via tunnel`, scoped deployer 프로필)에서는 셸 훅 명령이 거부되므로 이 훅도 실행되지 않습니다.
+`deploy` 중 클러스터 연결 오류가 감지되면 실패한 앱의 `on_deploy_failure`를 실행한 뒤 같은 그룹의 남은 앱은 배포하지 않습니다. 이때 클러스터에 접속하는 훅 명령은 실패할 수 있으며, 명령
+하나가 실패하면 같은 훅의 다음 명령은 실행되지 않으므로 알림처럼 클러스터가 필요 없는 명령을 먼저 두세요. 터널을 쓰는 배포(`--via tunnel`, scoped deployer 프로필)에서는 셸 훅 명령이
+거부되므로 이 훅도 실행되지 않습니다.
 
-`hooks.deploy`는 앱 그룹마다 실행됩니다. `pre`가 실패하면 그 그룹은 배포하지 않으며 `on_failure`도 실행하지 않습니다. 따라서 터널을 쓰는 배포에서는
-`hooks.deploy.pre`에 명령이 있으면 그 그룹의 배포가 실패합니다.
+`hooks.deploy`는 앱 그룹마다 실행됩니다. `pre`가 실패하면 그 그룹은 배포하지 않으며 `on_failure`도 실행하지 않습니다. 따라서 터널을 쓰는 배포에서는 `hooks.deploy.pre`에
+명령이 있으면 그 그룹의 배포가 실패합니다.
 
-`hooks.prepare`·`hooks.build`·`hooks.template`도 앱 그룹마다 실행됩니다. `pre`가 실패하면 그 그룹의 해당 단계를 건너뛰고 명령이 실패하며 `on_failure`는 실행하지 않습니다.
-`prepare`와 `build`의 `post`가 실패해도 명령 결과는 바뀌지 않지만, `template`의 `post`가 실패하면 `on_failure`를 실행하고 명령이 실패합니다.
+`hooks.prepare`·`hooks.build`·`hooks.template`도 앱 그룹마다 실행됩니다. `pre`가 실패하면 그 그룹의 해당 단계를 건너뛰고 명령이 실패하며 `on_failure`는 실행하지
+않습니다. `prepare`와 `build`의 `post`가 실패해도 명령 결과는 바뀌지 않지만, `template`의 `post`가 실패하면 `on_failure`를 실행하고 명령이 실패합니다.
 
 `hooks.prepare.pre`는 Helm 저장소 사전 검증(필요하면 `helm repo add` 실행) 뒤에 실행됩니다. 저장소 인증이나 네트워크 준비처럼 사전 검증에 필요한 작업은 `sbkube` 실행 전에
 끝내세요.
@@ -142,9 +142,9 @@ Command-level apply pre hooks
 Command-level apply post hooks
 ```
 
-`apply`는 앱마다 세 명령을 따로 호출하므로 `hooks.prepare`·`hooks.build`·`hooks.deploy`의 훅도 앱마다 한 번씩 실행됩니다. `--skip-prepare`나 `--skip-build`로 건너뛴 단계의
-훅은 실행되지 않습니다. 앱 그룹에서 한 번만 실행할 명령은 `hooks.apply`에 두세요. 터널을 쓰는 `apply`에서는 셸 훅이 거부되므로 `hooks.prepare.pre`나 `hooks.build.pre`에 명령이
-있으면 그 단계에서 실패합니다. `--dry-run`은 셸 훅 명령을 출력만 하고 성공으로 처리하므로 이 실패가 미리 드러나지 않습니다.
+`apply`는 앱마다 세 명령을 따로 호출하므로 `hooks.prepare`·`hooks.build`·`hooks.deploy`의 훅도 앱마다 한 번씩 실행됩니다. `--skip-prepare`나
+`--skip-build`로 건너뛴 단계의 훅은 실행되지 않습니다. 앱 그룹에서 한 번만 실행할 명령은 `hooks.apply`에 두세요. 터널을 쓰는 `apply`에서는 셸 훅이 거부되므로
+`hooks.prepare.pre`나 `hooks.build.pre`에 명령이 있으면 그 단계에서 실패합니다. `--dry-run`은 셸 훅 명령을 출력만 하고 성공으로 처리하므로 이 실패가 미리 드러나지 않습니다.
 
 ______________________________________________________________________
 

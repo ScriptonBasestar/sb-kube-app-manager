@@ -157,6 +157,9 @@ MUTATION_SITE_FILES: dict[str, tuple[str, ...]] = {
     # Node transport is also used by the independently gated RBAC operations.
     "sbkube/utils/access_admin.py": ("access-init", "access-revoke"),
     "sbkube/utils/access_manage.py": ("access-init", "access-revoke"),
+    # Selects the credential and appends routing options to a caller's argv; the
+    # command names are sbkube's own and no cluster tool is invoked here.
+    "sbkube/utils/access_profile.py": (),
     "sbkube/commands/check_updates.py": (),
     "sbkube/diagnostics/kubernetes_checks.py": (),
     "sbkube/models/config_model.py": (),

@@ -158,10 +158,6 @@ def access_manifests(
     access: AccessSettings, readonly_only: bool = False
 ) -> list[dict[str, Any]]:
     """Return a deterministic, apply-safe manifest sequence for access initialization."""
-    if access.deployer.scope is not None:
-        if readonly_only or access.readonly_only:
-            raise AccessTemplateError("scoped deployment cannot initialize readonly access")
-        return _scoped_manifests(access)
     readonly = access.readonly.service_account
     deployer = access.deployer.service_account
     if readonly == deployer:
@@ -172,6 +168,10 @@ def access_manifests(
         raise AccessTemplateError(
             "deployer ServiceAccount must not collide with readonly ClusterRoleBinding names"
         )
+    if access.deployer.scope is not None:
+        if readonly_only or access.readonly_only:
+            raise AccessTemplateError("scoped deployment cannot initialize readonly access")
+        return _scoped_manifests(access)
     readonly_subject = _subject(readonly, access.namespace)
     rules = list(deepcopy(_CLUSTER_RULES))
     rules.extend(_extra_rule(rule) for rule in access.readonly.extra_rules)

@@ -2,7 +2,7 @@
 
 import pytest
 
-from sbkube.models.access_model import AccessSettings
+from sbkube.models.access_model import AccessSettings, DeploymentScope
 from sbkube.utils.access_templates import (
     AccessTemplateError,
     access_manifests,
@@ -191,6 +191,30 @@ def test_same_service_account_is_refused_for_unvalidated_caller() -> None:
     )
     access = valid.model_copy(update={"deployer": valid.readonly})
     with pytest.raises(AccessTemplateError, match="distinct"):
+        access_manifests(access)
+
+
+@pytest.mark.parametrize(
+    ("deployer", "message"),
+    [("reader", "distinct"), ("reader-view", "ClusterRoleBinding")],
+)
+def test_scoped_access_refuses_readonly_names_for_unvalidated_caller(
+    deployer: str, message: str
+) -> None:
+    valid = AccessSettings(
+        readonly={"service_account": "reader"}, deployer={"service_account": "writer"}
+    )
+    access = valid.model_copy(
+        update={
+            "deployer": valid.deployer.model_copy(
+                update={
+                    "service_account": deployer,
+                    "scope": DeploymentScope(namespace="apps", deployment="web"),
+                }
+            )
+        }
+    )
+    with pytest.raises(AccessTemplateError, match=message):
         access_manifests(access)
 
 

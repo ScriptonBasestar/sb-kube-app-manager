@@ -76,6 +76,12 @@ def invoke(lane, *args, **obj):
     )
 
 
+def _set_command_hooks(lane, hooks):
+    document = yaml.safe_load(lane.config_file.read_text())
+    document["hooks"] = hooks
+    lane.config_file.write_text(yaml.safe_dump(document))
+
+
 def test_gate_fields_and_executor_use_same_resolved_objects(lane):
     document = yaml.safe_load(lane.config_file.read_text())
     document["apps"]["web"]["namespace"] = "app-ns"
@@ -131,14 +137,17 @@ def test_gate_input_mutation_refused_before_recorder(lane, gate_file):
     lane.helper.assert_not_called()
 
 
-def test_global_pre_hook_mutation_prevents_helper(lane):
-    # Command hooks are part of the existing legacy config contract.
-    lane.config_file = lane.root / "config.yaml"
-    lane.config_file.write_text(yaml.safe_dump({
-        "namespace": "group-ns", "apps": {"web": lane.app},
-        "hooks": {"deploy": {"pre": ["fixture-only"]}},
-    }))
-    (lane.root / "sources.yaml").write_text(yaml.safe_dump(lane.settings))
+@pytest.mark.parametrize("legacy", [False, True])
+def test_global_pre_hook_mutation_prevents_helper(lane, legacy):
+    hooks = {"deploy": {"pre": ["fixture-only"]}}
+    if legacy:
+        lane.config_file = lane.root / "config.yaml"
+        lane.config_file.write_text(yaml.safe_dump({
+            "namespace": "group-ns", "apps": {"web": lane.app}, "hooks": hooks,
+        }))
+        (lane.root / "sources.yaml").write_text(yaml.safe_dump(lane.settings))
+    else:
+        _set_command_hooks(lane, hooks)
 
     def mutate(**_kwargs):
         lane.config_file.write_text("changed-by-hook\n")
@@ -391,3 +400,36 @@ def test_lost_connection_runs_app_failure_hook_then_stops_group(lane):
     assert failure_hook.call_args.kwargs["app_hooks"]["on_deploy_failure"] == ["notify first"]
     assert "deployed: 0/2 apps" in result.output
     lane.recorder.return_value.finish.assert_called_once_with(failed=True)
+
+
+@pytest.mark.parametrize(
+    ("pre_ok", "helper_ok", "expected"),
+    [
+        (True, True, ["pre", "helper", "post"]),
+        (True, False, ["pre", "helper", "on_failure"]),
+        (False, True, ["pre"]),
+    ],
+)
+def test_unified_config_runs_command_level_deploy_hooks(lane, pre_ok, helper_ok, expected):
+    configured = {"pre": ["before"], "post": ["after"], "on_failure": ["failed"]}
+    _set_command_hooks(lane, {"deploy": configured})
+    events = []
+
+    def run_hook(*, hook_config, hook_phase, command_name):
+        assert hook_config == configured
+        assert command_name == "deploy"
+        events.append(hook_phase)
+        return pre_ok if hook_phase == "pre" else True
+
+    def run_helper(*_args, **_kwargs):
+        events.append("helper")
+        return helper_ok
+
+    lane.hooks.return_value.execute_command_hooks.side_effect = run_hook
+    lane.helper.side_effect = run_helper
+
+    result = invoke(lane)
+
+    assert events == expected
+    assert (result.exit_code == 0) is (pre_ok and helper_ok), result.output
+    assert json.loads(lane.captured[0][0].payload_json)["global_hooks"] is True

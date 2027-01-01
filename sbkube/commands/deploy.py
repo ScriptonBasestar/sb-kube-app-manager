@@ -241,7 +241,11 @@ def resolve_deploy_group_inputs(
         current_namespace = raw_data.get("settings", {}).get("namespace")
         if current_namespace:
             merged_namespace = current_namespace
-        config_data = {"apps": apps_data, "namespace": merged_namespace}
+        config_data = {
+            "apps": apps_data,
+            "namespace": merged_namespace,
+            "hooks": raw_data.get("hooks"),
+        }
     else:
         config_data = raw_data
     try:

@@ -106,6 +106,11 @@ ______________________________________________________________________
 
 - 배포 중 클러스터 연결 오류가 감지되면(Helm·YAML·action·exec·kustomize 앱) 실패한 앱의 `on_deploy_failure` 훅을 실행한 뒤 그룹을 중단한다. 이전에는 이 훅을 건너뛰었다.
   터널을 쓰는 배포에서는 셸 훅이 계속 거부된다.
+- 통합 설정(`apiVersion: sbkube/v1`)의 최상위 `hooks.deploy`(`pre`·`post`·`on_failure`)를 `sbkube deploy`가 실행한다. 이전에는 구형 `config.yaml`에서만
+  실행하고 통합 설정에서는 알림 없이 무시했다. 이미 `hooks.deploy`를 적어 둔 통합 설정은 다음과 같이 동작이 바뀐다.
+  - `sbkube apply`는 앱마다 `deploy`를 호출하므로 이 훅도 앱마다 한 번씩 실행된다(구형 설정과 같다).
+  - 터널을 쓰는 배포는 셸 훅을 거부하므로 `hooks.deploy.pre`가 있으면 그 그룹을 배포하지 않고 실패한다.
+  - 최상위 `hooks`의 형식이 잘못되면 배포 전에 `Invalid config file` 오류로 실패한다.
 
 ## [0.11.0] - 2026-02-25
 

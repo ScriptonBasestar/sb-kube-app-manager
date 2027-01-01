@@ -10,6 +10,7 @@ import yaml
 from click.testing import CliRunner
 
 from sbkube.commands import deploy
+from sbkube.exceptions import KubernetesConnectionError
 from sbkube.utils import cli_check, deploy_gate
 from sbkube.utils.deploy_plan import ExecutionContextError
 from sbkube.utils.output_manager import OutputManager
@@ -367,3 +368,26 @@ def test_strict_scope_rejected_before_connectivity_or_effect(lane, monkeypatch, 
     lane.hooks.assert_not_called()
     lane.helper.assert_not_called()
     assert not deploy_gate.strict_resolved_gate_required()
+
+
+def test_lost_connection_runs_app_failure_hook_then_stops_group(lane):
+    document = yaml.safe_load(lane.config_file.read_text())
+    document["apps"] = {
+        name: {**lane.app, "hooks": {"on_deploy_failure": [f"notify {name}"]}}
+        for name in ("first", "second")
+    }
+    lane.config_file.write_text(yaml.safe_dump(document))
+    lane.helper.side_effect = KubernetesConnectionError(reason="connection refused")
+
+    result = invoke(lane)
+
+    assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit), result.output
+    assert [call.args[0] for call in lane.helper.call_args_list] == ["first"]
+    failure_hook = lane.hooks.return_value.execute_app_hook
+    failure_hook.assert_called_once()
+    assert failure_hook.call_args.kwargs["app_name"] == "first"
+    assert failure_hook.call_args.kwargs["hook_type"] == "on_deploy_failure"
+    assert failure_hook.call_args.kwargs["app_hooks"]["on_deploy_failure"] == ["notify first"]
+    assert "deployed: 0/2 apps" in result.output
+    lane.recorder.return_value.finish.assert_called_once_with(failed=True)

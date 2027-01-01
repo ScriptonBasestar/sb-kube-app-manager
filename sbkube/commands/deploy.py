@@ -1623,6 +1623,7 @@ def cmd(
                 continue
 
         deployment_failed = False
+        connection_lost = False
         try:
             # 앱 배포
             success_count = 0
@@ -1786,9 +1787,9 @@ def cmd(
                         error=exc.reason if exc.reason else None,
                     )
                     output.print_warning("Check your cluster connectivity and try again.")
-                    deployment_failed = True
-                    overall_success = False
-                    break
+                    # 이 앱의 on_deploy_failure 훅을 실행한 뒤 그룹을 중단한다
+                    success = False
+                    connection_lost = True
 
                 group.verify()
 
@@ -1837,6 +1838,10 @@ def cmd(
                     success_count += 1
                 else:
                     deployment_failed = True
+
+                if connection_lost:
+                    overall_success = False
+                    break
 
             # ========== 전역 post-deploy 또는 on_failure 훅 실행 ==========
             if group.config.hooks and "deploy" in group.config.hooks:

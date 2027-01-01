@@ -216,3 +216,43 @@ def test_deploy_tunnel_cli_lost_yaml_connection_stops_later_apps(
     # The Helm app behind the YAML app makes no lookup and no upgrade.
     assert _pinned_steps(calls, deployer) == ["kubectl cluster-info", "kubectl apply"]
     assert "❌ App group 'root' deployed: 0/2 apps" in result.output
+
+
+@pytest.mark.parametrize(
+    ("drop_at", "apps"),
+    [
+        pytest.param("kubectl apply", _YAML_FIRST_APPS, id="yaml"),
+        pytest.param("helm upgrade", _HELM_FIRST_APPS, id="helm"),
+    ],
+)
+def test_deploy_tunnel_cli_lost_connection_runs_failure_hooks_then_stops(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, drop_at: str, apps: str
+) -> None:
+    # The second app hook needs the lost cluster and fails; that must not keep
+    # the group hook from running or let the next app start.
+    hooks = (
+        ", hooks: {post_deploy: [notify deployed], "
+        "on_deploy_failure: [notify app, kubectl rollout undo]}}\n"
+    )
+    first, second = apps.removeprefix("apps:\n").splitlines(keepends=True)
+    apps = (
+        "hooks: {deploy: {post: [notify done], on_failure: [notify group]}}\n"
+        "apps:\n" + first.replace("}\n", hooks) + second.replace("}\n", hooks)
+    )
+
+    result, calls, _ = _deploy_via_tunnel(
+        tmp_path, monkeypatch, tunnel_drops_at=drop_at, apps=apps
+    )
+
+    assert result.exit_code != 0
+    assert isinstance(result.exception, SystemExit), result.output
+    steps = [
+        " ".join(argv[:2]) for argv in calls if argv[0] == "notify" or _api_step(argv)
+    ]
+    assert steps[steps.index(drop_at) :] == [
+        drop_at,
+        "notify app",
+        "kubectl rollout",
+        "notify group",
+    ]
+    assert "❌ App group 'root' deployed: 0/2 apps" in result.output

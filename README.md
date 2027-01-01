@@ -225,7 +225,8 @@ sbkube apply
 prepare → build → template → deploy
 ```
 
-Or **unified execution**: `sbkube apply` (runs `prepare → build → deploy` for each app; run `sbkube template` separately to review rendered manifests)
+Or **unified execution**: `sbkube apply` (runs `prepare → build → deploy` for each app; run `sbkube template` separately
+to review rendered manifests)
 
 **Stage descriptions:**
 

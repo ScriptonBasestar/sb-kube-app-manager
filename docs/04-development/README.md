@@ -11,8 +11,8 @@ SBKube 프로젝트 개발을 위한 환경 설정 및 개발 워크플로우 �
 [제품 CI 선언](../../dva.yml)에서 실행 단계와 의존성을 관리한다. 저장소 루트에서 다음 명령으로 현재 진입점과 커밋 전 검사 계획을 조회할 수 있다. 두 명령은 검사를 실행하지 않는다.
 
 ```sh
-dva ci --list --json
-dva ci commit --plan --json
+dva ci --list
+dva ci commit --plan
 ```
 
 `component-delivery`는 선언과 전달 기록을 오프라인에서 확인하는 선택 프로필이다. `e2e`는 GitHub 테스트 워크플로의 E2E 범위를 실행하며 클러스터 관련 선행 조건은 해당 테스트 설정을

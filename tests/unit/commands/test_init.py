@@ -10,13 +10,20 @@ Tests verify:
 - Force flag behavior
 """
 
+import re
+import shlex
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 from click.testing import CliRunner
 
+from sbkube.cli import main
 from sbkube.commands.init import InitCommand, cmd
+from sbkube.utils.app_dir_resolver import resolve_app_dirs
+from sbkube.utils.common_options import resolve_command_paths
+from sbkube.utils.file_loader import load_config_file
+from sbkube.utils.target_resolver import resolve_target
 
 
 class TestInitNonInteractiveBasic:
@@ -641,3 +648,86 @@ class TestInitReadmeContent:
         assert "test-with-env" in content
         # Should mention environment configs
         assert "config-*.yaml" in content or "환경별 설정" in content
+
+    @pytest.mark.parametrize("config_format", ["unified", "legacy"])
+    @patch("sbkube.utils.cli_check.get_available_contexts")
+    def test_init_readme_commands_match_generated_project(
+        self,
+        mock_contexts,
+        config_format: str,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Every README command parses and finds the config that init generated."""
+        # Arrange
+        mock_contexts.return_value = (["default"], None)
+        InitCommand(
+            base_dir=str(tmp_path),
+            template_name="basic",
+            project_name="test-commands",
+            interactive=False,
+            config_format=config_format,
+        ).execute()
+        monkeypatch.chdir(tmp_path)
+
+        # Act
+        content = (tmp_path / "README.md").read_text(encoding="utf-8")
+        blocks = re.findall(r"```bash\n(.*?)```", content, re.DOTALL)
+        commands = [
+            shlex.split(line)[1:]
+            for block in blocks
+            for line in block.splitlines()
+            if line.startswith("sbkube ")
+        ]
+
+        # Assert
+        names = {name for name, *_ in commands}
+        assert {"prepare", "build", "template", "deploy"} <= names
+        for name, *args in commands:
+            # Raises click.UsageError for an unknown option or a missing file.
+            params = main.commands[name].make_context(name, list(args)).params
+            if name == "apply":
+                # apply only accepts the unified config.
+                config_path = resolve_target(
+                    target=params["target"],
+                    config_file=params["config_file"],
+                    base_dir=tmp_path,
+                ).config_file
+            else:
+                paths = resolve_command_paths(
+                    target=params.get("target"),
+                    config_file=params.get("config_file"),
+                    base_dir=".",
+                    app_config_dir_name=None,
+                    config_file_name="config.yaml",
+                    sources_file_name="sources.yaml",
+                )
+                (app_dir,) = resolve_app_dirs(
+                    paths.base_dir,
+                    paths.app_config_dir_name,
+                    paths.config_file_name,
+                    paths.sources_file_name,
+                )
+                config_path = app_dir / paths.config_file_name
+            config = load_config_file(config_path)
+            if params.get("app_name"):
+                assert params["app_name"] in config["apps"]
+            if params.get("phase_name"):
+                assert params["phase_name"] in config.get("phases", {})
+
+    @patch("sbkube.utils.cli_check.get_available_contexts")
+    def test_init_readme_has_no_dead_relative_links(
+        self, mock_contexts, tmp_path: Path
+    ) -> None:
+        """README links only to files that exist in the generated project."""
+        mock_contexts.return_value = (["default"], None)
+        InitCommand(
+            base_dir=str(tmp_path),
+            template_name="basic",
+            project_name="test-links",
+            interactive=False,
+        ).execute()
+
+        content = (tmp_path / "README.md").read_text(encoding="utf-8")
+        links = re.findall(r"\]\((?!https?://)([^)]+)\)", content)
+        assert [link for link in links if not (tmp_path / link).exists()] == []

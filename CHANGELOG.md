@@ -118,6 +118,8 @@ ______________________________________________________________________
   - 터널을 쓰는 `apply`는 셸 훅을 거부하므로 `hooks.prepare.pre`나 `hooks.build.pre`가 있으면 그 단계에서 실패한다.
   - 최상위 `hooks`의 형식이 잘못되면 세 명령도 `Invalid config file` 오류로 실패한다.
 - `sbkube template`에서 렌더링 중 예외가 나면 `hooks.template.on_failure`를 두 번 실행하던 문제를 고쳤다. 이제 한 번만 실행한다.
+- **`sbkube init` 안내**: 생성되는 README와 초기화 직후 안내가 없는 옵션(`apply --profile`, `apply --only`)이나 해당 설정 형식에서 동작하지 않는
+  명령을 더 이상 보여 주지 않는다. 통합 형식은 `-f sbkube.yaml`을 붙인 명령을, 분리 형식은 단계별 명령을 안내한다.
 
 ## [0.11.0] - 2026-02-25
 

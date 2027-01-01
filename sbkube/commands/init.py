@@ -308,6 +308,7 @@ class InitCommand(BaseCommand):
 
     def _create_readme(self) -> None:
         """README 파일 생성."""
+        app_name = self.template_vars["app_name"]
         if self.config_format == "unified":
             config_files = "- `sbkube.yaml` - 통합 설정 파일"
             env_section = ""
@@ -315,8 +316,19 @@ class InitCommand(BaseCommand):
                 "# 전체 워크플로우 실행\n"
                 "sbkube apply -f sbkube.yaml\n"
                 "\n"
-                "# 특정 단계(phase) 실행\n"
-                "sbkube apply -f sbkube.yaml --phase p1-infra"
+                "# 단계별 실행\n"
+                "sbkube prepare -f sbkube.yaml\n"
+                "sbkube build -f sbkube.yaml\n"
+                "sbkube template -f sbkube.yaml\n"
+                "sbkube deploy -f sbkube.yaml"
+            )
+            # `sbkube validate`는 sbkube.yaml을 읽지 못하므로 안내하지 않는다.
+            usage_examples = (
+                "# 특정 앱만 실행\n"
+                f"sbkube apply -f sbkube.yaml --app {app_name}\n"
+                "\n"
+                "# 실제 배포 없이 확인\n"
+                "sbkube apply -f sbkube.yaml --dry-run"
             )
         else:
             config_files = (
@@ -326,15 +338,23 @@ class InitCommand(BaseCommand):
             env_section = ""
             if self.template_vars.get("create_environments"):
                 env_section = "- `config/config-*.yaml` - 환경별 설정"
+            # `sbkube apply`는 sbkube.yaml만 찾으므로 단계별 명령을 안내한다.
             apply_examples = (
-                "# 전체 워크플로우 실행\n"
-                "sbkube apply\n"
-                "\n"
                 "# 단계별 실행\n"
                 "sbkube prepare\n"
                 "sbkube build\n"
                 "sbkube template\n"
                 "sbkube deploy"
+            )
+            usage_examples = (
+                "# 특정 앱만 배포\n"
+                f"sbkube deploy --app {app_name}\n"
+                "\n"
+                "# 실제 배포 없이 확인\n"
+                "sbkube deploy --dry-run\n"
+                "\n"
+                "# 설정 검증\n"
+                "sbkube validate"
             )
 
         readme_content = f"""# {self.template_vars["project_name"]}
@@ -361,19 +381,12 @@ class InitCommand(BaseCommand):
 ## 💡 사용 예제
 
 ```bash
-# 특정 환경 배포
-sbkube apply --profile production
-
-# 특정 단계만 실행
-sbkube apply --only template
-
-# 설정 검증
-sbkube validate
+{usage_examples}
 ```
 
 ## 📚 문서
 
-더 자세한 사용법은 [SBKube 문서](docs/INDEX.md)를 참조하세요.
+전체 명령은 `sbkube --help`, 명령별 옵션은 `sbkube <명령> --help`로 확인하세요.
 """
 
         readme_path = self.base_dir / "README.md"
@@ -432,8 +445,14 @@ sbkube validate
         logger.info("\n🎉 프로젝트가 성공적으로 초기화되었습니다!")
         logger.info("\n💡 다음 단계:")
         logger.info("   1. 설정 파일을 검토하고 필요에 따라 수정하세요")
-        logger.info("   2. sbkube validate로 설정을 검증하세요")
-        logger.info("   3. sbkube apply로 전체 워크플로우를 실행하세요")
+        if self.config_format == "unified":
+            logger.info("   2. sbkube apply -f sbkube.yaml --dry-run으로 실행 내용을 확인하세요")
+            logger.info("   3. sbkube apply -f sbkube.yaml로 전체 워크플로우를 실행하세요")
+        else:
+            logger.info("   2. sbkube validate로 설정을 검증하세요")
+            logger.info(
+                "   3. sbkube prepare, build, template, deploy를 순서대로 실행하세요"
+            )
         logger.info("\n📁 생성된 파일:")
 
         if self.config_format == "unified":

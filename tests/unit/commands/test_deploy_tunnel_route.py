@@ -57,13 +57,16 @@ def _deploy_via_tunnel(
     tunnel_drops_at: str | None = None,
     error: str = _REFUSED,
     apps: str = _HELM_FIRST_APPS,
+    tunnel: bool = True,
 ) -> tuple[Result, list[list[str]], Path]:
-    """Deploy a Helm and a YAML app; the tunnel stays down once it drops."""
+    """Deploy a Helm and a YAML app; the connection stays down once it drops."""
     root = tmp_path / "root"
     (root / "chart").mkdir(parents=True)
     config, _, deployer = _profiles(root)
     with config.open("a") as stream:
         stream.write(apps)
+    with deployer.open("a") as stream:
+        stream.write("current-context: home\n")  # shell hooks require it
     (root / "chart" / "Chart.yaml").write_text(
         "apiVersion: v2\nname: web\nversion: 0.1.0\n"
     )
@@ -114,7 +117,8 @@ def _deploy_via_tunnel(
     monkeypatch.setattr(shutil, "which", lambda name, *a, **k: f"/usr/bin/{name}")
     monkeypatch.setattr(subprocess, "run", run)
 
-    result = CliRunner().invoke(main, ["deploy", "--via", "tunnel", "-f", str(config)])
+    via = ["--via", "tunnel"] if tunnel else []
+    result = CliRunner().invoke(main, ["deploy", *via, "-f", str(config)])
     return result, calls, deployer
 
 
@@ -225,9 +229,10 @@ def test_deploy_tunnel_cli_lost_yaml_connection_stops_later_apps(
         pytest.param("helm upgrade", _HELM_FIRST_APPS, id="helm"),
     ],
 )
-def test_deploy_tunnel_cli_lost_connection_runs_failure_hooks_then_stops(
+def test_deploy_cli_lost_connection_runs_failure_hooks_then_stops(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, drop_at: str, apps: str
 ) -> None:
+    # Shell hooks are refused under a tunnel, so this deploys without one.
     # The second app hook needs the lost cluster and fails; that must not keep
     # the group hook from running or let the next app start.
     hooks = (
@@ -241,7 +246,7 @@ def test_deploy_tunnel_cli_lost_connection_runs_failure_hooks_then_stops(
     )
 
     result, calls, _ = _deploy_via_tunnel(
-        tmp_path, monkeypatch, tunnel_drops_at=drop_at, apps=apps
+        tmp_path, monkeypatch, tunnel_drops_at=drop_at, apps=apps, tunnel=False
     )
 
     assert result.exit_code != 0

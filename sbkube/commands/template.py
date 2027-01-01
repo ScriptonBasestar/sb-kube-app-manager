@@ -516,7 +516,11 @@ def cmd(
             if current_namespace:
                 merged_namespace = current_namespace
 
-            config_data = {"apps": apps_data, "namespace": merged_namespace}
+            config_data = {
+                "apps": apps_data,
+                "namespace": merged_namespace,
+                "hooks": raw_data.get("hooks"),
+            }
         else:
             # 레거시 포맷: 전체 데이터가 SBKubeConfig
             config_data = raw_data
@@ -740,16 +744,6 @@ def cmd(
                     failed = True
 
         except Exception:
-            # 글로벌 on_failure 훅 실행
-            if config.hooks and "template" in config.hooks:
-                template_hooks = config.hooks["template"].model_dump()
-                output.print(
-                    "[yellow]🪝 Executing global on-failure hooks...[/yellow]",
-                    level="warning",
-                )
-                hook_executor.execute_command_hooks(
-                    template_hooks, "on_failure", "template"
-                )
             failed = True
 
         # 실패 시 on_failure 훅 실행

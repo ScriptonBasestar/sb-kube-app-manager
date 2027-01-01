@@ -491,7 +491,11 @@ def cmd(
             if current_namespace:
                 merged_namespace = current_namespace
 
-            config_data = {"apps": apps_data, "namespace": merged_namespace}
+            config_data = {
+                "apps": apps_data,
+                "namespace": merged_namespace,
+                "hooks": raw_data.get("hooks"),
+            }
         else:
             # 레거시 포맷: 전체 데이터가 SBKubeConfig
             config_data = raw_data

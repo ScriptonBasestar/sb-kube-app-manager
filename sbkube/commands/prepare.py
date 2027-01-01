@@ -919,7 +919,11 @@ def cmd(
             if current_namespace:
                 merged_namespace = current_namespace
 
-            config_data = {"apps": apps_data, "namespace": merged_namespace}
+            config_data = {
+                "apps": apps_data,
+                "namespace": merged_namespace,
+                "hooks": sources_data.get("hooks"),
+            }
             output.print(f"[cyan]📄 Loading apps from unified config: {sources_file_path}[/cyan]", level="info")
         else:
             # 레거시 포맷: 별도 config.yaml 로드

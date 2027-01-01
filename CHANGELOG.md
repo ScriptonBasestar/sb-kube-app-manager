@@ -108,9 +108,16 @@ ______________________________________________________________________
   터널을 쓰는 배포에서는 셸 훅이 계속 거부된다.
 - 통합 설정(`apiVersion: sbkube/v1`)의 최상위 `hooks.deploy`(`pre`·`post`·`on_failure`)를 `sbkube deploy`가 실행한다. 이전에는 구형 `config.yaml`에서만
   실행하고 통합 설정에서는 알림 없이 무시했다. 이미 `hooks.deploy`를 적어 둔 통합 설정은 다음과 같이 동작이 바뀐다.
-  - `sbkube apply`는 앱마다 `deploy`를 호출하므로 이 훅도 앱마다 한 번씩 실행된다(구형 설정과 같다).
+  - `sbkube apply`는 앱마다 `deploy`를 호출하므로 이 훅도 앱마다 한 번씩 실행된다.
   - 터널을 쓰는 배포는 셸 훅을 거부하므로 `hooks.deploy.pre`가 있으면 그 그룹을 배포하지 않고 실패한다.
   - 최상위 `hooks`의 형식이 잘못되면 배포 전에 `Invalid config file` 오류로 실패한다.
+- 통합 설정의 최상위 `hooks.prepare`·`hooks.build`·`hooks.template`도 각 명령이 실행한다. 이전에는 알림 없이 무시했다. 이미 적어 둔 통합 설정은 다음과 같이
+  동작이 바뀐다.
+  - `pre`가 실패하면 그 앱 그룹의 해당 단계를 실행하지 않고 명령이 실패한다.
+  - `sbkube apply`는 앱마다 `prepare`와 `build`를 호출하므로 두 훅도 앱마다 한 번씩 실행된다. `template`은 호출하지 않는다.
+  - 터널을 쓰는 `apply`는 셸 훅을 거부하므로 `hooks.prepare.pre`나 `hooks.build.pre`가 있으면 그 단계에서 실패한다.
+  - 최상위 `hooks`의 형식이 잘못되면 세 명령도 `Invalid config file` 오류로 실패한다.
+- `sbkube template`에서 렌더링 중 예외가 나면 `hooks.template.on_failure`를 두 번 실행하던 문제를 고쳤다. 이제 한 번만 실행한다.
 
 ## [0.11.0] - 2026-02-25
 

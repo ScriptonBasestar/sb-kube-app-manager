@@ -196,7 +196,7 @@ class EnhancedBaseCommand:
 | `build` | `build.py` (22KB) | 앱 빌드 (values merge, chart packaging) |
 | `template` | `template.py` (30KB) | 매니페스트 렌더링 (helm template, jinja2) |
 | `deploy` | `deploy.py` (58KB) | 배포 실행 (helm install, kubectl apply) |
-| `apply` | `apply.py` (54KB) | 통합 워크플로우 (prepare→build→template→deploy) |
+| `apply` | `apply.py` (54KB) | 통합 워크플로우 (prepare→build→deploy) |
 | `status` | `status.py` (36KB) | 클러스터 상태 조회 |
 | `history` | `history.py` (23KB) | 배포 히스토리 조회 |
 | `rollback` | `rollback.py` (11KB) | 롤백 실행 |

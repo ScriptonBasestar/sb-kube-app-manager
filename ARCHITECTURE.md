@@ -45,7 +45,7 @@ ______________________________________________________________________
   `ValidateCommand`, `Workspace*Command`) that do not inherit a base class; only `init` inherits `BaseCommand` (alias of
   `EnhancedBaseCommand`)
 - Core workflow: `prepare → build → template → deploy`
-- Unified: `apply` (4단계 자동 실행)
+- Unified: `apply` (앱마다 `prepare → build → deploy` 자동 실행, `template`은 호출하지 않음)
 - State: `status`, `history`, `rollback`
 
 ### 3. Model Layer (`sbkube/models/` — 10 files)

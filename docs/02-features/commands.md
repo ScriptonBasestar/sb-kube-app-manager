@@ -13,7 +13,7 @@ last_updated: 2026-02-25
 ## TL;DR
 
 - **Version**: v0.11.0
-- **Core Workflow**: `sbkube apply -f sbkube.yaml` (prepare → build → template → deploy)
+- **Core Workflow**: `sbkube apply -f sbkube.yaml` (prepare → build → deploy)
 - **Config Format**: `sbkube.yaml` (unified format)
 - **Output Formats**: `--format human|llm|json|yaml`
 - **Related**:
@@ -65,7 +65,8 @@ ______________________________________________________________________
 
 ### ⭐ apply — 통합 배포
 
-가장 많이 사용하는 명령어. `prepare → build → template → deploy`를 순차 실행합니다.
+가장 많이 사용하는 명령어. 앱마다 `prepare → build → deploy`를 순차 실행합니다. `template`은 실행하지 않으므로 렌더링 결과를 확인하려면
+`sbkube template`을 따로 실행하세요.
 
 ```bash
 # 옵션 1: 특정 타겟 지정 (가장 권장됨)

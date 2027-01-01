@@ -108,7 +108,7 @@ k3s 기반 Kubernetes 클러스터에 애플리케이션을 선언적으로 배�
 
 ```
 sbkube apply -f sbkube.yaml
-  └─ prepare → build → template → deploy
+  └─ 앱마다 prepare → build → deploy
 ```
 
 ### Config Format

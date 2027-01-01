@@ -44,19 +44,20 @@ ______________________________________________________________________
 
 ### The Unified Command: `apply`
 
-SBKube's primary workflow is the `apply` command, which executes all four deployment stages:
+SBKube's primary workflow is the `apply` command, which runs the prepare, build and deploy stages:
 
 ```bash
 sbkube apply
-# Executes: prepare → build → template → deploy
+# Executes for each app: prepare → build → deploy
 ```
 
 **What happens:**
 
 1. **Prepare**: Downloads Helm charts and Git repositories
 1. **Build**: Customizes charts with overrides and removes
-1. **Template**: Renders Kubernetes manifests
 1. **Deploy**: Applies resources to your cluster
+
+`apply` does not run `template`. To review the rendered manifests, run `sbkube template` separately.
 
 ### Step-by-Step Workflow
 

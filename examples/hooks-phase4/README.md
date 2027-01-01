@@ -199,7 +199,7 @@ EOF
 ### 전체 워크플로우 실행
 
 ```bash
-# 모든 단계 자동 실행 (prepare → build → template → deploy)
+# 통합 실행 (prepare → build → deploy)
 sbkube apply --app-dir examples/hooks-phase4 --namespace cert-manager
 
 # 또는 단계별 실행

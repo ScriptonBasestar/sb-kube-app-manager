@@ -96,6 +96,8 @@ to charts/  + removes  template --install
                       rendered/
 ```
 
+`sbkube apply`는 `template`을 뺀 `prepare → build → deploy`를 실행합니다.
+
 ### Overrides 디렉토리 구조
 
 ```

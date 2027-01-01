@@ -144,7 +144,7 @@ prepare → build → template → deploy
 소스준비  커스터마이징 템플릿화  클러스터배포
 ```
 
-**또는 통합 실행**: `sbkube apply` (4단계 자동 실행)
+**또는 통합 실행**: `sbkube apply` (앱마다 `prepare → build → deploy` 자동 실행, `template`은 별도 명령으로 실행)
 
 - **prepare**: 모든 소스(Helm, Git, OCI, HTTP) 다운로드 및 준비
 - **build**: 배포 가능한 형태로 변환 및 패키징 (차트 커스터마이징)
@@ -209,7 +209,7 @@ ______________________________________________________________________
 1. sources.yaml에 Grafana Helm 저장소 추가
 2. config.yaml에 helm 타입 앱 정의
 3. sbkube apply --namespace production
-   → 자동으로 prepare → build → template → deploy 실행
+   → 자동으로 prepare → build → deploy 실행
 4. sbkube status --namespace production
    → 배포 성공 확인
 ```
@@ -326,7 +326,7 @@ sbkube [전역옵션] <명령어> [명령어옵션]
 
 **주요 명령어**:
 
-- `apply`: 통합 워크플로우 실행 (prepare → build → template → deploy)
+- `apply`: 통합 워크플로우 실행 (prepare → build → deploy)
 - `prepare`: 소스 준비
 - `build`: 앱 빌드
 - `template`: 템플릿 렌더링

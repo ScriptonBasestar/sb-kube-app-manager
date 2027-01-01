@@ -24,7 +24,7 @@ AI navigation hub for SBKube project. **Always load this file first.**
 - **Product**: SBKube - Kubernetes deployment automation CLI (k3s)
 - **Tech Stack**: Python 3.14+, Click, Pydantic, SQLAlchemy, Rich
 - **Package version**: [project metadata](pyproject.toml)
-- **Core Workflow**: `prepare → build → template → deploy` (또는 `sbkube apply -f sbkube.yaml`)
+- **Core Workflow**: `prepare → build → template → deploy` (`sbkube apply -f sbkube.yaml`은 `template`을 뺀 `prepare → build → deploy`)
 
 ```
 sbkube/

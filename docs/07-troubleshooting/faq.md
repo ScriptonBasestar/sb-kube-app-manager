@@ -165,17 +165,7 @@ ______________________________________________________________________
 
 ### Q7. 특정 단계만 실행할 수 있나요?
 
-**A**: 네, `apply` 명령어에 `--only` 옵션을 사용하세요:
-
-```bash
-# template 단계만 실행
-sbkube apply --only template
-
-# prepare와 build만 실행
-sbkube apply --only prepare,build
-```
-
-또는 개별 명령어 사용:
+**A**: 네, 단계별 명령어를 사용하세요. `apply`는 `prepare → build → deploy`를 실행하며 `template`은 포함하지 않습니다:
 
 ```bash
 sbkube prepare

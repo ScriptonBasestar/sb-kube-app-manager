@@ -715,6 +715,49 @@ class TestInitReadmeContent:
             if params.get("phase_name"):
                 assert params["phase_name"] in config.get("phases", {})
 
+        # A dry run does not pull charts, so each block must prepare first.
+        for block in blocks:
+            if "--dry-run" in block:
+                assert "sbkube prepare" in block.split("--dry-run")[0]
+
+    @pytest.mark.parametrize(
+        ("config_format", "expected"),
+        [
+            (
+                "unified",
+                [
+                    "sbkube prepare -f sbkube.yaml",
+                    "sbkube apply -f sbkube.yaml --dry-run",
+                    "sbkube apply -f sbkube.yaml",
+                ],
+            ),
+            ("legacy", ["sbkube validate", "sbkube prepare"]),
+        ],
+    )
+    @patch("sbkube.commands.init.logger")
+    @patch("sbkube.utils.cli_check.get_available_contexts")
+    def test_init_next_steps_match_config_format(
+        self,
+        mock_contexts,
+        mock_logger,
+        config_format: str,
+        expected: list[str],
+        tmp_path: Path,
+    ) -> None:
+        """Next steps list the commands for the chosen format in a working order."""
+        mock_contexts.return_value = (["default"], None)
+        InitCommand(
+            base_dir=str(tmp_path),
+            template_name="basic",
+            project_name="test-steps",
+            interactive=False,
+            config_format=config_format,
+        ).execute()
+
+        messages = [str(call.args[0]) for call in mock_logger.info.call_args_list]
+        steps = re.findall(r"^ +\d\. (sbkube [ -~]+)", "\n".join(messages), re.MULTILINE)
+        assert [step.split(",")[0] for step in steps] == expected
+
     @patch("sbkube.utils.cli_check.get_available_contexts")
     def test_init_readme_has_no_dead_relative_links(
         self, mock_contexts, tmp_path: Path

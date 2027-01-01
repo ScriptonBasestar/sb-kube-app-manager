@@ -327,7 +327,8 @@ class InitCommand(BaseCommand):
                 "# 특정 앱만 실행\n"
                 f"sbkube apply -f sbkube.yaml --app {app_name}\n"
                 "\n"
-                "# 실제 배포 없이 확인\n"
+                "# 실제 배포 없이 확인 (prepare로 차트를 먼저 받아야 함)\n"
+                "sbkube prepare -f sbkube.yaml\n"
                 "sbkube apply -f sbkube.yaml --dry-run"
             )
         else:
@@ -350,7 +351,8 @@ class InitCommand(BaseCommand):
                 "# 특정 앱만 배포\n"
                 f"sbkube deploy --app {app_name}\n"
                 "\n"
-                "# 실제 배포 없이 확인\n"
+                "# 실제 배포 없이 확인 (prepare로 차트를 먼저 받아야 함)\n"
+                "sbkube prepare\n"
                 "sbkube deploy --dry-run\n"
                 "\n"
                 "# 설정 검증\n"
@@ -446,8 +448,9 @@ class InitCommand(BaseCommand):
         logger.info("\n💡 다음 단계:")
         logger.info("   1. 설정 파일을 검토하고 필요에 따라 수정하세요")
         if self.config_format == "unified":
-            logger.info("   2. sbkube apply -f sbkube.yaml --dry-run으로 실행 내용을 확인하세요")
-            logger.info("   3. sbkube apply -f sbkube.yaml로 전체 워크플로우를 실행하세요")
+            logger.info("   2. sbkube prepare -f sbkube.yaml로 차트와 소스를 준비하세요")
+            logger.info("   3. sbkube apply -f sbkube.yaml --dry-run으로 실행 내용을 확인하세요")
+            logger.info("   4. sbkube apply -f sbkube.yaml로 전체 워크플로우를 실행하세요")
         else:
             logger.info("   2. sbkube validate로 설정을 검증하세요")
             logger.info(

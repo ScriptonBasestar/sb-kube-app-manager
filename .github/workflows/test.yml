@@ -2,20 +2,36 @@ name: Tests
 
 on:
   push:
-    branches: [ main, master, develop, 'dev/**' ]
+    branches: [ main, master, develop ]
   pull_request:
     branches: [ main, master, develop ]
 
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
+    timeout-minutes: 30
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
         python-version: ["3.14"]
-        # CE delivery branches verify the candidate before integration.
-        test-category: ${{ fromJSON(startsWith(github.ref, 'refs/heads/dev/') && '["unit"]' || '["unit", "e2e"]') }}
+        os: [macos-latest]
+        test-category: [unit, e2e]
+        # Linux full discovery includes unit, CLI regressions and e2e.
+        include:
+          - os: ubuntu-latest
+            python-version: "3.14"
+            test-category: full
 
     steps:
     - uses: actions/checkout@v4
@@ -51,6 +67,9 @@ jobs:
       run: |
         source .venv/bin/activate
         case "${{ matrix.test-category }}" in
+          "full")
+            make test-coverage
+            ;;
           "unit")
             pytest -v tests/unit/ tests/test_imports.py --cov=sbkube --cov-report=xml --cov-report=html
             ;;
@@ -65,7 +84,7 @@ jobs:
       if: hashFiles('coverage.xml') != ''
       with:
         file: ./coverage.xml
-        flags: unittests
+        flags: ${{ matrix.test-category }}
         name: codecov-${{ matrix.os }}-py${{ matrix.python-version }}-${{ matrix.test-category }}
 
     - name: Upload test results
@@ -80,6 +99,7 @@ jobs:
         if-no-files-found: ignore
 
   lint:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
 
     steps:
@@ -104,6 +124,7 @@ jobs:
       run: make lint-check
 
   validate-examples:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
 
     steps:
@@ -150,3 +171,14 @@ jobs:
         else
           echo "✅ All example directories have README.md"
         fi
+
+  ci-ok:
+    if: always()
+    needs: [test, lint, validate-examples]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every prerequisite to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: printf '%s' "$RESULTS" | jq -e 'length == 3 and all(.[]; .result == "success")'

@@ -18,9 +18,15 @@ dva ci commit --plan
 `component-delivery`는 선언과 전달 기록을 오프라인에서 확인하는 선택 프로필이다. `e2e`는 GitHub 테스트 워크플로의 E2E 범위를 실행하며 클러스터 관련 선행 조건은 해당 테스트 설정을
 따른다.
 
-테스트가 포함된 `commit`, `integrate`, `full`, `e2e`, `access-tunnel` 실행은 프로젝트의 Python 3.14와 테스트 의존성이 필요하다. `integrate`의 단위
-테스트, `full`의 커버리지 단계와 `access-tunnel`은 `uv run --frozen --group test`로 잠금 파일의 의존성을 직접 동기화하므로 새 체크아웃에서도 실행할 수 있다.
-`commit`, `e2e`의 테스트 단계는 `uv run --offline --no-sync`를 사용하므로 저장소 루트에서 `uv sync --locked --group test`로 가상환경을 먼저 준비한다.
+로컬 `dev`와 `commit`은 자원 대기 15초와 실행 15초 안에 문법과 구조를 확인한다. `push`도 `dev`를 사용한다. 시간 초과는 실패로 기록한다.
+
+[GitHub Actions](../../.github/workflows/test.yml)는 PR의 결합 커밋과 병합 대기열 후보를 각각 검사한다. Linux에서 전체 테스트와 커버리지를, macOS에서 단위
+테스트와 E2E를 실행한다. 이력과 터널 CLI 회귀 검사는 단위 테스트에 포함된다. 정적 검사와 예제 작업까지 성공해야 `ci-ok`가 통과한다. 예제 내용 경고는 기존처럼 참고용이다. 자동 병합은 대상 브랜치가
+이 검사를 필수로 요구하고 해당 PR에 병합을 승인한 경우에만 사용한다.
+
+테스트가 포함된 `integrate`, `full`, `e2e`, `access-tunnel` 실행은 프로젝트의 Python 3.14와 테스트 의존성이 필요하다. `integrate`의 단위 테스트, `full`의
+커버리지 단계와 `access-tunnel`은 `uv run --frozen --group test`로 잠금 파일의 의존성을 직접 동기화하므로 새 체크아웃에서도 실행할 수 있다. `e2e`의 테스트 단계는
+`uv run --offline --no-sync`를 사용하므로 저장소 루트에서 `uv sync --locked --group test`로 가상환경을 먼저 준비한다.
 
 ### 코드 변경 점검
 

@@ -117,8 +117,8 @@ class TestApplyConfigValidation:
         result = runner.invoke(
             main, ["apply", "--base-dir", str(tmp_path), "--app-dir", "test_app"]
         )
-        assert result.exit_code != 0
-        assert "No such option: --base-dir" in result.output
+        assert result.exit_code == 2
+        assert "No such option" in result.output and "--base-dir" in result.output
 
     def test_apply_rejects_target_with_phase(self, runner, tmp_path) -> None:
         """TARGET and --phase should be mutually exclusive."""

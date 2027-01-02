@@ -14,10 +14,10 @@ ERROR_GUIDE: dict[str, dict[str, Any]] = {
         "title": "StorageClass가 존재하지 않거나 PVC가 Pending 상태입니다",
         "suggestions": [
             "클러스터의 StorageClass 확인 → kubectl get storageclass",
-            "K3s 기본값은 'local-path' (standard 아님!)",
-            "values.yaml에서 storageClass 수정 필요",
+            "K3s에서는 기본 StorageClass가 'local-path'인지 확인하세요",
+            "values.yaml의 storageClass와 클러스터의 클래스 이름이 일치하는지 확인하세요",
             "PVC 상태 확인 → kubectl get pvc -n <namespace>",
-            "기존 PVC 삭제 후 재배포 필요할 수 있음",
+            "기존 PVC의 바인딩 상태와 데이터 보존 정책을 확인하세요",
         ],
         "commands": {
             "doctor": "시스템 진단 및 StorageClass 확인",
@@ -68,7 +68,7 @@ helm repo update
             "values.yaml의 필드명이 차트 스키마와 일치하는지 확인",
             "차트 버전 업데이트로 스키마가 변경되었을 수 있음",
             "helm show values <chart>로 허용된 필드 확인",
-            "label injection 비활성화 시도 (sbkube 자동 주입 필드 거부 시)",
+            "거부된 필드가 sbkube가 자동으로 주입한 라벨인지 확인하세요",
         ],
         "commands": {
             "validate": "설정 파일 유효성 검사",
@@ -96,9 +96,9 @@ helm show values <repo>/<chart> | head -100
         "title": "Webhook 리소스 충돌이 발생했습니다",
         "suggestions": [
             "기존 webhook 확인 → kubectl get mutatingwebhookconfigurations",
-            "충돌하는 webhook 삭제 후 재배포",
-            "helm uninstall 후 clean install 시도",
-            "Server-Side Apply 충돌일 수 있음",
+            "충돌하는 webhook의 소유자와 적용 대상을 확인하세요",
+            "Helm 릴리스의 설치 상태를 확인하세요 → helm list -A",
+            "Server-Side Apply 충돌 시 managedFields에서 필드 소유자를 확인하세요",
         ],
         "commands": {
             "delete": "애플리케이션 삭제 후 재배포",
@@ -128,7 +128,7 @@ sbkube apply <app-dir>
             "Pod 이벤트 확인 → kubectl describe pod <pod> -n <namespace>",
             "리소스 부족일 수 있음 → kubectl top nodes",
             "이미지 풀 실패일 수 있음 → ImagePullBackOff 확인",
-            "timeout 값 증가 고려 (무거운 앱)",
+            "앱의 실제 시작 시간과 설정된 timeout 값을 확인하세요",
         ],
         "commands": {
             "doctor": "시스템 진단",
@@ -349,7 +349,7 @@ apps:
         "suggestions": [
             "Helm 4는 SSA가 기본값 → Helm 3에서 업그레이드 시 필드 소유권 충돌 발생",
             "즉시 해결: sbkube.yaml의 해당 app에 force_conflicts: true 추가",
-            "영구 해결: sbkube migrate 명령어로 필드 관리자 마이그레이션",
+            "필드 관리자 마이그레이션 영향을 먼저 확인하세요 → sbkube migrate --dry-run",
             "충돌 release 확인 → helm list -A | grep failed",
             "진단 실행 → sbkube doctor (helm_field_manager 검사)",
             "수동 해결 → kubectl apply --server-side --force-conflicts --field-manager=helm",

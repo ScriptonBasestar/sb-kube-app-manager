@@ -24,6 +24,9 @@ dva ci commit --plan
 테스트와 E2E를 실행한다. 이력과 터널 CLI 회귀 검사는 단위 테스트에 포함된다. 정적 검사와 예제 작업까지 성공해야 `ci-ok`가 통과한다. 예제 내용 경고는 기존처럼 참고용이다. 자동 병합은 대상 브랜치가
 이 검사를 필수로 요구하고 해당 PR에 병합을 승인한 경우에만 사용한다.
 
+통합 후에는 `develop`에 반영된 SHA의 GitHub Actions `Tests`와 `ci-ok` 결과를 확인한다. 실행 누락과 대기는 미검증으로 남긴다. 로컬 통합 큐 자동 접수와 용량 기반 라우팅은
+사용하지 않는다. CE 직접 전달은 로컬 integrate 미검증 경고를 낼 수 있다. 명시적으로 요청한 로컬 검사는 `queue_policy: all`로 보존한다.
+
 테스트가 포함된 `integrate`, `full`, `e2e`, `access-tunnel` 실행은 프로젝트의 Python 3.14와 테스트 의존성이 필요하다. `integrate`의 단위 테스트, `full`의
 커버리지 단계와 `access-tunnel`은 `uv run --frozen --group test`로 잠금 파일의 의존성을 직접 동기화하므로 새 체크아웃에서도 실행할 수 있다. `e2e`의 테스트 단계는
 `uv run --offline --no-sync`를 사용하므로 저장소 루트에서 `uv sync --locked --group test`로 가상환경을 먼저 준비한다.

@@ -38,8 +38,8 @@ ci:
 
   integrate:
     description: "통합 후보 정적 검사와 전체 단위 테스트 (이력·터널 CLI 회귀 포함)"
-    # `ce task run-finish --route` needs both keys in addition to `contract: standard`.
-    queue_required_policy: all
+    # GitHub verifies landed develop commits. Pin explicit local requests only.
+    queue_policy: all
     admission: {mode: when-policy-configured, class: heavy, priority: background, wait_timeout: 5m}
     timeout: 30m
     steps:

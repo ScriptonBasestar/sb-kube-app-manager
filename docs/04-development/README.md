@@ -12,20 +12,22 @@ SBKube 프로젝트 개발을 위한 환경 설정 및 개발 워크플로우 �
 
 ```sh
 dva ci --list
-dva ci commit --plan
+dva ci quick --plan
 ```
 
 `component-delivery`는 선언과 전달 기록을 오프라인에서 확인하는 선택 프로필이다. `e2e`는 GitHub 테스트 워크플로의 E2E 범위를 실행하며 클러스터 관련 선행 조건은 해당 테스트 설정을
 따른다.
 
-로컬 `dev`와 `commit`은 자원 대기 15초와 실행 15초 안에 문법과 구조를 확인한다. `push`도 `dev`를 사용한다. 시간 초과는 실패로 기록한다.
+[DVA 공통 절차](https://github.com/ScriptonBasestar/dva/blob/develop/docs/ci-workflow.md)에 따라 PR에 보낼 변경을 스테이징하고 `quick`을 한 번
+실행한다. 공백 오류와 변경한 Python 파일의 문법을 Git 인덱스에서 확인한다. 자원 대기와 실행 한도는 각각 15초다. 시간 초과는 실패다. `commit`은 같은 검사의 호환 이름이다. 푸시할 때는 확인한
+입력과 일치하는지 확인하고 로컬 검사를 추가로 실행하지 않는다. 기존 작업 PR을 재사용하거나 없으면 `develop` 대상으로 한 건만 연다.
 
 [GitHub Actions](../../.github/workflows/test.yml)는 PR의 결합 커밋과 병합 대기열 후보를 각각 검사한다. Linux에서 전체 테스트와 커버리지를, macOS에서 단위
 테스트와 E2E를 실행한다. 이력과 터널 CLI 회귀 검사는 단위 테스트에 포함된다. 정적 검사와 예제 작업까지 성공해야 `ci-ok`가 통과한다. 예제 내용 경고는 기존처럼 참고용이다.
 
-`develop`은 PR을 통해서만 변경한다. 최신 기준 브랜치를 반영하고 GitHub Actions의 `ci-ok`가 성공해야 병합할 수 있다. 저장소 쓰기 권한이 있는 사용자가 같은 저장소에서 올린 일반 PR은
-열기·다시 열기·새 커밋·초안 해제 시 [자동 병합](../../.github/workflows/auto-merge-develop.yml)을 등록한다. 병합 커밋으로 원래 커밋을 보존한다. 포크와 쓰기 권한이 없는
-작성자의 PR은 수동 검토하며 Dependabot은 기존 업데이트 정책을 따른다.
+`develop`은 PR을 통해서만 변경한다. 최신 기준 브랜치를 반영하고 GitHub Actions의 `ci-ok`가 성공해야 병합할 수 있다. `archmagece`(GitHub 사용자 ID 1732826)가
+쓰기 권한을 유지하고 같은 저장소에서 올린 일반 PR만 열기·다시 열기·새 커밋·초안 해제 시 [자동 병합](../../.github/workflows/auto-merge-develop.yml)을 등록한다. 병합
+커밋으로 원래 커밋을 보존한다. 포크와 다른 작성자의 PR은 `ci-ok` 통과 후 관리자가 최신 변경을 직접 검토하고 수동 병합한다. 새 커밋은 다시 검토한다. Dependabot은 기존 업데이트 정책을 따른다.
 
 통합 후에는 `develop`에 반영된 SHA의 GitHub Actions `Tests`와 `ci-ok` 결과를 확인한다. 실행 누락과 대기는 미검증으로 남긴다. 로컬 통합 큐 자동 접수와 용량 기반 라우팅은
 사용하지 않는다. CE 직접 전달은 로컬 integrate 미검증 경고를 낼 수 있다. 명시적으로 요청한 로컬 검사는 `queue_policy: all`로 보존한다.
